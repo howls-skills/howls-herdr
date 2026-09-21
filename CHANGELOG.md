@@ -2,6 +2,15 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [4.0.0] - 2026-09-21
+
+### Changed
+
+- **Không tương thích ngược:** worker `agy` (`middle`, `tester`) khởi động với `--dangerously-skip-permissions` thay cho `--mode plan`: không lập plan chờ PM duyệt, không hỏi quyền, nhận brief là làm ngay. Flag được truyền trực tiếp qua `herdr agent start`, không phụ thuộc alias shell. Worker `claude` (`ba`, `senior`) giữ nguyên plan mode và chính sách duyệt quyền.
+- Không ghép `--mode plan` với flag bypass cho agy: agy tự duyệt plan của chính nó nên gate không có tác dụng. PM kiểm dòng trạng thái của pane agy không ghi `plan`.
+- Thay cho gate plan và hộp thoại quyền của agy: PM kiểm `git status --short` + `git diff --stat` của worktree sau mỗi brief của worker agy (herdr-ops.md mục 4); role card chung cấm rõ gọi mạng, xoá hàng loạt, đụng secrets / `.env` / DB thật, sửa lockfile — cần thì dừng với `STATUS: NEED_INPUT`.
+- Dòng "Quy trình" trong mẫu brief phân biệt worker claude (plan → duyệt → làm) và worker agy (làm ngay).
+
 ## [3.0.0] - 2026-09-21
 
 ### Changed

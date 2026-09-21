@@ -8,7 +8,7 @@ Mọi `<...>` thay bằng giá trị thật, đường dẫn tuyệt đối.
 # Brief <ID> → <agent>
 - Worktree / branch: <đường dẫn> / <branch>
 - Chuẩn bị: <vd: git merge feat/<slug> — chỉ cho middle/tester; "không có" nếu không cần>
-- Quy trình: lập plan ở plan mode → chờ PM duyệt → thực hiện
+- Quy trình: <worker claude: lập plan ở plan mode → chờ PM duyệt → thực hiện | worker agy: thực hiện ngay, không qua plan>
 - Mục tiêu: <1–3 câu>
 - AC liên quan: <AC-…> (xem <TEAM>/spec.md)
 - Tài liệu: <TEAM>/spec.md, <TEAM>/design.md, <file review/bug nếu có>

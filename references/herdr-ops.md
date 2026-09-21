@@ -18,7 +18,7 @@ herdr agent read middle --source recent-unwrapped --lines 80
 
 # Nhãn pane, chuyển mode, đóng pane
 herdr pane rename <pane ID> "middle (agy)"
-herdr agent send-keys middle shift+tab   # xoay vòng mode tới khi dòng trạng thái báo plan mode
+herdr agent send-keys middle shift+tab   # worker claude: xoay vòng mode tới khi dòng trạng thái báo plan mode
 herdr pane close <pane ID>               # chỉ pane team bạn đã mở
 
 # Trả lời hộp thoại (chỉ sau khi đã đọc màn hình)
@@ -39,21 +39,27 @@ herdr agent send-keys middle enter    # hoặc esc, up, down, 1, 2 ...
 - `agent_not_ready` khi `agent start` (thường là hộp thoại trust thư mục): `herdr agent read <name> --source recent-unwrapped --lines 40`, xử lý theo mục 5, rồi `herdr agent wait <name> --until idle --timeout 60000`.
 - Trạng thái `unknown`: đọc màn hình để tự đánh giá.
 - Herdr có thể báo `idle` khi agy đang hiện một kiểu hộp thoại mới mà nó chưa nhận diện được. Nếu agent idle mà không có file output → đọc màn hình.
-- Agent chết hoặc biến mất khỏi `herdr agent list`: đưa pane về shell prompt, `herdr agent start` lại cùng tên và pane, kèm plan flag (pane đã mất → mở pane mới theo SKILL.md mục 0.4, đặt lại nhãn, cập nhật bảng Panes), gửi lại role card + brief hiện tại, ghi chú trên board (agent mới không nhớ ngữ cảnh cũ).
+- Agent chết hoặc biến mất khỏi `herdr agent list`: đưa pane về shell prompt, `herdr agent start` lại cùng tên và pane, kèm start flag của provider (pane đã mất → mở pane mới theo SKILL.md mục 0.4, đặt lại nhãn, cập nhật bảng Panes), gửi lại role card + brief hiện tại, ghi chú trên board (agent mới không nhớ ngữ cảnh cũ).
 - agy không đọc được file trong `<TEAM>` (ngoài workspace của nó): copy file cần thiết (role card, `config.md`, brief, spec…) vào `<worktree>/.team/<slug>/` (đã được exclude khỏi git) và dùng đường dẫn đó trong brief; bạn đọc output ở đó bằng đường dẫn tuyệt đối.
 - Một worker timeout hoặc im lặng 2 lần liên tiếp cho cùng một task → báo user.
 
-## 4. Plan mode của worker
+## 4. Plan mode của worker claude, bypass của worker agy
 
-Mỗi brief đều đi qua: worker ở plan mode → trình plan → bạn duyệt → worker thực hiện.
+Worker claude (ba, senior) — mỗi brief đều đi qua: worker ở plan mode → trình plan → bạn duyệt → worker thực hiện.
 
-1. **Trước khi prompt**: dòng trạng thái cuối màn hình (`herdr agent read <name> --source visible --lines 6`) phải báo plan mode — claude: `plan mode on`; agy: `plan`. Pane mới start bằng plan flag (claude `--permission-mode plan`, agy `--mode plan`) nhưng vẫn phải kiểm: alias shell kiểu `claude --dangerously-skip-permissions` ghi đè flag. Pane đang giữ (vòng sửa, task kế tiếp) đã rời plan mode sau lần duyệt trước.
+1. **Trước khi prompt**: dòng trạng thái cuối màn hình (`herdr agent read <name> --source visible --lines 6`) phải báo `plan mode on`. Pane mới start bằng `--permission-mode plan` nhưng vẫn phải kiểm: alias shell kiểu `claude --dangerously-skip-permissions` ghi đè flag. Pane đang giữ (vòng sửa, task kế tiếp) đã rời plan mode sau lần duyệt trước.
 2. **Đưa về plan mode**: `herdr agent send-keys <name> shift+tab`, đọc lại dòng trạng thái, lặp tới khi báo plan mode (tối đa 6 lần). Không được → đóng pane, mở pane mới theo SKILL.md mục 0.4; vẫn không được → báo user. Không giao brief cho worker không ở plan mode.
-3. **Chờ plan**: sau `agent prompt … --wait`, worker dừng ở hộp thoại duyệt plan (`blocked`). agy có thể báo `idle` khi đang hiện hộp thoại → luôn đọc màn hình: `herdr agent read <name> --source recent-unwrapped --lines 120`.
+3. **Chờ plan**: sau `agent prompt … --wait`, worker dừng ở hộp thoại duyệt plan (`blocked`) → đọc màn hình: `herdr agent read <name> --source recent-unwrapped --lines 120`.
 4. **Tiêu chí tự duyệt** (đủ cả bốn): chỉ đụng file brief cho phép; không thêm dependency, không đổi schema / public API ngoài design; phủ Definition of Done; có bước chạy TEST_CMD (nếu brief yêu cầu). Plan đụng tới danh sách "PHẢI hỏi user" ở mục 5 → hỏi user.
 5. **Duyệt**: đọc các phương án trên màn hình rồi `send-keys` đúng phím của phương án (không đoán số). Chọn phương án chấp nhận có quyền hẹp nhất đủ để làm việc: ưu tiên "auto-accept edits"; KHÔNG BAO GIỜ chọn phương án bật `bypass permissions` / "no further prompts" — khi chỉ còn lựa chọn đó thì chọn "manually approve edits" và duyệt từng quyền theo mục 5. Sau đó `herdr agent wait <name> --timeout 540000`.
 6. **Từ chối**: chọn phương án "tiếp tục plan / tell what to change", gửi nhận xét một dòng (dài thì ghi vào file brief rồi trỏ tới). Quá 2 vòng plan cho một brief → hỏi user.
 7. Ghi mỗi lần duyệt plan vào mục Approvals của `board.md` (brief, vòng, phương án đã chọn).
+
+Worker agy (middle, tester) — start bằng `--dangerously-skip-permissions`, không qua plan, không hiện hộp thoại quyền (trừ trust thư mục lúc khởi động):
+
+- Không thêm `--mode plan`: flag bypass tự duyệt luôn plan, worker không dừng chờ bạn dù dòng trạng thái vẫn ghi `plan`.
+- Không còn hộp thoại nào chặn worker, nên giới hạn nằm ở brief ("Được phép sửa" / "Không được sửa") và role card. Việc thuộc danh sách "PHẢI hỏi user" ở mục 5 → worker phải dừng với `STATUS: NEED_INPUT`; bạn hỏi user rồi mới giao tiếp.
+- Sau mỗi brief của worker agy, trước khi đánh dấu xong hay giao review: `git -C <worktree của vai> status --short` và `git -C <worktree của vai> diff --stat feat/<slug>...HEAD` chỉ được chứa file brief cho phép; không có dependency / lockfile mới. Sai phạm vi → không merge, brief sửa lại trỏ rõ file thừa; thấy dấu hiệu việc thuộc danh sách "PHẢI hỏi user" đã bị làm → dừng giao việc cho worker đó và báo user.
 
 ## 5. Chính sách duyệt quyền thay user
 
@@ -74,6 +80,8 @@ Bạn PHẢI hỏi user trước khi duyệt:
 - Đụng secrets, `.env`, credentials; DB hoặc migration trên môi trường thật.
 - `git push`, `reset --hard`, `rebase`, force, xoá nhánh; sửa CI hoặc hạ tầng.
 - Bất cứ điều gì bạn không chắc. Khi nghi ngờ: để nguyên trạng thái blocked và hỏi user.
+
+Hai danh sách trên áp cho hộp thoại của worker claude và hộp thoại trust thư mục. Worker agy chạy bypass nên không hỏi quyền: danh sách "PHẢI hỏi user" được giữ bằng role card, brief và bước kiểm diff ở mục 4.
 
 Ghi mọi quyết định duyệt vào mục Approvals của `board.md`.
 

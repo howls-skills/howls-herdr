@@ -16,6 +16,11 @@ herdr agent list
 herdr agent get middle
 herdr agent read middle --source recent-unwrapped --lines 80
 
+# Nhãn pane, chuyển mode, đóng pane
+herdr pane rename <pane ID> "middle (agy)"
+herdr agent send-keys middle shift+tab   # xoay vòng mode tới khi dòng trạng thái báo plan mode
+herdr pane close <pane ID>               # chỉ pane team bạn đã mở
+
 # Trả lời hộp thoại (chỉ sau khi đã đọc màn hình)
 herdr agent send-keys middle enter    # hoặc esc, up, down, 1, 2 ...
 ```
@@ -30,20 +35,33 @@ herdr agent send-keys middle enter    # hoặc esc, up, down, 1, 2 ...
 
 ## 3. Xử lý sự cố
 - `timeout` hoặc `agent_prompt_stalled`: KHÔNG gửi lại prompt ngay, vì prompt có thể đã được gửi. Đọc màn hình trước rồi mới quyết định.
-- `agent_blocked` hoặc trạng thái blocked: đọc màn hình → áp chính sách mục 4 → `send-keys` → chờ tiếp.
-- `agent_not_ready` khi `agent start` (thường là hộp thoại trust thư mục): `herdr agent read <name> --source recent-unwrapped --lines 40`, xử lý theo mục 4, rồi `herdr agent wait <name> --until idle --timeout 60000`.
+- `agent_blocked` hoặc trạng thái blocked: đọc màn hình → hộp thoại duyệt plan thì theo mục 4, hộp thoại quyền thì áp chính sách mục 5 → `send-keys` → chờ tiếp.
+- `agent_not_ready` khi `agent start` (thường là hộp thoại trust thư mục): `herdr agent read <name> --source recent-unwrapped --lines 40`, xử lý theo mục 5, rồi `herdr agent wait <name> --until idle --timeout 60000`.
 - Trạng thái `unknown`: đọc màn hình để tự đánh giá.
 - Herdr có thể báo `idle` khi agy đang hiện một kiểu hộp thoại mới mà nó chưa nhận diện được. Nếu agent idle mà không có file output → đọc màn hình.
-- Agent chết hoặc biến mất khỏi `herdr agent list`: đưa pane về shell prompt, `herdr agent start` lại cùng tên và pane, gửi lại role card + brief hiện tại, ghi chú trên board (agent mới không nhớ ngữ cảnh cũ).
+- Agent chết hoặc biến mất khỏi `herdr agent list`: đưa pane về shell prompt, `herdr agent start` lại cùng tên và pane, kèm plan flag (pane đã mất → mở pane mới theo SKILL.md mục 0.4, đặt lại nhãn, cập nhật bảng Panes), gửi lại role card + brief hiện tại, ghi chú trên board (agent mới không nhớ ngữ cảnh cũ).
 - agy không đọc được file trong `<TEAM>` (ngoài workspace của nó): copy file cần thiết (role card, `config.md`, brief, spec…) vào `<worktree>/.team/<slug>/` (đã được exclude khỏi git) và dùng đường dẫn đó trong brief; bạn đọc output ở đó bằng đường dẫn tuyệt đối.
 - Một worker timeout hoặc im lặng 2 lần liên tiếp cho cùng một task → báo user.
 
-## 4. Chính sách duyệt quyền thay user
+## 4. Plan mode của worker
+
+Mỗi brief đều đi qua: worker ở plan mode → trình plan → bạn duyệt → worker thực hiện.
+
+1. **Trước khi prompt**: dòng trạng thái cuối màn hình (`herdr agent read <name> --source visible --lines 6`) phải báo plan mode — claude: `plan mode on`; agy: `plan`. Pane mới start bằng plan flag (claude `--permission-mode plan`, agy `--mode plan`) nhưng vẫn phải kiểm: alias shell kiểu `claude --dangerously-skip-permissions` ghi đè flag. Pane đang giữ (vòng sửa, task kế tiếp) đã rời plan mode sau lần duyệt trước.
+2. **Đưa về plan mode**: `herdr agent send-keys <name> shift+tab`, đọc lại dòng trạng thái, lặp tới khi báo plan mode (tối đa 6 lần). Không được → đóng pane, mở pane mới theo SKILL.md mục 0.4; vẫn không được → báo user. Không giao brief cho worker không ở plan mode.
+3. **Chờ plan**: sau `agent prompt … --wait`, worker dừng ở hộp thoại duyệt plan (`blocked`). agy có thể báo `idle` khi đang hiện hộp thoại → luôn đọc màn hình: `herdr agent read <name> --source recent-unwrapped --lines 120`.
+4. **Tiêu chí tự duyệt** (đủ cả bốn): chỉ đụng file brief cho phép; không thêm dependency, không đổi schema / public API ngoài design; phủ Definition of Done; có bước chạy TEST_CMD (nếu brief yêu cầu). Plan đụng tới danh sách "PHẢI hỏi user" ở mục 5 → hỏi user.
+5. **Duyệt**: đọc các phương án trên màn hình rồi `send-keys` đúng phím của phương án (không đoán số). Chọn phương án chấp nhận có quyền hẹp nhất đủ để làm việc: ưu tiên "auto-accept edits"; KHÔNG BAO GIỜ chọn phương án bật `bypass permissions` / "no further prompts" — khi chỉ còn lựa chọn đó thì chọn "manually approve edits" và duyệt từng quyền theo mục 5. Sau đó `herdr agent wait <name> --timeout 540000`.
+6. **Từ chối**: chọn phương án "tiếp tục plan / tell what to change", gửi nhận xét một dòng (dài thì ghi vào file brief rồi trỏ tới). Quá 2 vòng plan cho một brief → hỏi user.
+7. Ghi mỗi lần duyệt plan vào mục Approvals của `board.md` (brief, vòng, phương án đã chọn).
+
+## 5. Chính sách duyệt quyền thay user
 
 Skill `herdr` mặc định yêu cầu hỏi user trước khi trả lời mọi hộp thoại của agent khác. Danh sách "ĐƯỢC tự duyệt" dưới đây là uỷ quyền tường minh của user cho vai PM và chỉ ghi đè mặc định đó trong đúng phạm vi liệt kê.
 
 Bạn ĐƯỢC tự duyệt khi worker hỏi:
 - Trust thư mục `<ROOT>`, `<WT_MIDDLE>`, `<WT_TEST>`.
+- Plan của worker đạt đủ tiêu chí mục 4.
 - Đọc/tìm file trong dự án; tạo/sửa file trong phạm vi brief của worker đó và trong `<TEAM>`.
 - Chạy test, lint, typecheck, build, formatter.
 - `git status/diff/log/add/commit`; `git merge` giữa các nhánh `feat/<slug>*`.
@@ -59,14 +77,14 @@ Bạn PHẢI hỏi user trước khi duyệt:
 
 Ghi mọi quyết định duyệt vào mục Approvals của `board.md`.
 
-## 5. Dọn dẹp — CHỈ khi user yêu cầu (sau GATE G3)
+## 6. Dọn dẹp — CHỈ khi user yêu cầu (sau GATE G3)
 
 Không bao giờ tự chạy. Khi user bảo dọn, dùng giá trị thật từ `<TEAM>/team.env`:
 
 1. Kiểm `git -C <WT_MIDDLE> status --short` và `git -C <WT_TEST> status --short`. Còn thay đổi chưa commit → báo user, không dọn worktree đó.
-2. Đóng đúng 4 pane team đã tạo, không đụng pane nào khác (đóng pane là kết thúc agent bên trong):
+2. Pane team thường đã đóng hết theo vòng đời. Còn pane nào ghi `open` trong bảng Panes của `board.md` → đóng đúng các pane đó, không đụng pane nào khác (đóng pane là kết thúc agent bên trong):
    ```bash
-   herdr pane close <P_BA>; herdr pane close <P_SENIOR>; herdr pane close <P_MIDDLE>; herdr pane close <P_TESTER>
+   herdr pane close <pane ID>
    ```
 3. `git worktree remove <WT_MIDDLE>` và `git worktree remove <WT_TEST>`. Lệnh từ chối → báo user nguyên văn lỗi, KHÔNG thêm `--force`.
 4. Giữ nguyên các nhánh `feat/<slug>*` và thư mục `<TEAM>` (spec, design, report, board). Xoá nhánh, merge vào `<BASE>`, push là việc của user hoặc cần user yêu cầu riêng.

@@ -2,6 +2,21 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [3.0.0] - 2026-09-21
+
+### Changed
+
+- **Không tương thích ngược:** PM không còn dựng sẵn cả team ở Phase 0 (bỏ lưới 2×2, bỏ bước khởi động + onboard 4 agent). Pane của từng vai mở theo nhu cầu bằng công thức "Mở pane cho một vai" (SKILL.md mục 0.4) và đóng ngay khi task của vai đó hoàn thành (report đã kiểm, review pass, nhánh đã merge); tới G3 mọi pane team đã đóng.
+- **Không tương thích ngược:** `team.env` không còn `P_BA` / `P_SENIOR` / `P_MIDDLE` / `P_TESTER`; pane ID tra ở bảng `## Panes` mới của `board.md`.
+- **Không tương thích ngược:** worker luôn chạy plan mode trước khi làm. Agent khởi động với `--permission-mode plan` (claude) / `--mode plan` (agy); mỗi brief: worker trình plan → PM duyệt theo tiêu chí → thực hiện. PM kiểm chỉ báo plan mode trên màn hình và dùng `shift+tab` để đưa worker về plan mode (kể cả khi alias shell ghi đè flag); không bao giờ chọn phương án bật `bypass permissions`.
+- Onboard (đọc role card) gộp vào prompt giao brief đầu tiên của mỗi pane.
+- `references/herdr-ops.md`: thêm mục 4 "Plan mode của worker"; chính sách duyệt quyền thành mục 5, dọn dẹp thành mục 6.
+
+### Added
+
+- Pane được đặt nhãn `<tên agent> (<provider>)` ngay khi tạo (vd `ba (claude)`, `middle (agy)`).
+- Bảng "Vòng đời pane" trong SKILL.md và README; dòng "Quy trình" trong mẫu brief; role card chung nhắc worker về plan mode và việc pane bị đóng khi xong task.
+
 ## [2.0.1] - 2026-09-21
 
 ### Added

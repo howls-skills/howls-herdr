@@ -8,6 +8,7 @@ Mọi `<...>` thay bằng giá trị thật, đường dẫn tuyệt đối.
 # Brief <ID> → <agent>
 - Worktree / branch: <đường dẫn> / <branch>
 - Chuẩn bị: <vd: git merge feat/<slug> — chỉ cho middle/tester; "không có" nếu không cần>
+- Quy trình: lập plan ở plan mode → chờ PM duyệt → thực hiện
 - Mục tiêu: <1–3 câu>
 - AC liên quan: <AC-…> (xem <TEAM>/spec.md)
 - Tài liệu: <TEAM>/spec.md, <TEAM>/design.md, <file review/bug nếu có>
@@ -34,6 +35,11 @@ ID: `SPEC`, `DESIGN`, `TESTPLAN`, `T-nn` (task), `T-nn-rK` (review vòng K), `TE
 # Board — <slug>
 Phase: <0–5> | Wave: <n> | Cập nhật: <thời gian>
 
+## Panes
+| Agent | Pane ID | Nhãn | Trạng thái | Ghi chú |
+|-------|---------|------|------------|---------|
+Trạng thái: open | closed. Nhãn = `<tên agent> (<provider>)`.
+
 ## Tasks
 | Task | Owner | Wave | Status | Round | Output | Ghi chú |
 |------|-------|------|--------|-------|--------|---------|
@@ -43,7 +49,7 @@ Status: TODO → IN_PROGRESS → IN_REVIEW → CHANGES → APPROVED → MERGED �
 | Bug | Severity | Owner | Status | Loop |
 |-----|----------|-------|--------|------|
 
-## Approvals (quyền đã duyệt thay user)
+## Approvals (quyền và plan đã duyệt thay user)
 
 ## Decisions (câu trả lời và quyết định của user)
 ```

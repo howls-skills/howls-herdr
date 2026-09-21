@@ -1,9 +1,9 @@
 ---
-name: howls-herder-pm
-description: Dùng khi người dùng muốn Claude làm PM điều phối một team agent qua Herdr để làm một tính năng — BA + Senior (claude), Middle + Tester (agy), mỗi agent một pane, worktree riêng, quy trình spec → design → build → review → test có 3 gate duyệt. Kích hoạt khi người dùng nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "giao cho team làm tính năng X". Yêu cầu HERDR_ENV=1 và skill herdr. Không dùng cho task một agent tự làm được, hay khi chỉ cần điều khiển pane lẻ (dùng skill herdr).
+name: howls-herder-helper
+description: Dùng khi người dùng muốn Claude làm PM điều phối một team agent qua Herdr để làm một tính năng — BA + Senior (claude), Middle + Tester (agy), mỗi agent một pane, worktree riêng, quy trình spec → design → build → review → test có 3 gate duyệt. Kích hoạt khi người dùng nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "herder helper", "giao cho team làm tính năng X". Yêu cầu HERDR_ENV=1 và skill herdr. Không dùng cho task một agent tự làm được, hay khi chỉ cần điều khiển pane lẻ (dùng skill herdr).
 argument-hint: <mô tả tính năng cần làm>
 metadata:
-  version: "1.0.0"
+  version: "2.0.0"
 ---
 
 # Vai trò của bạn: PM (Project Manager)

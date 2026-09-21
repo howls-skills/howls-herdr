@@ -2,6 +2,13 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [2.0.0] - 2026-09-21
+
+### Changed
+
+- **Không tương thích ngược:** đổi tên package, plugin và skill `howls-herder-pm` → `howls-herder-helper`. Lệnh gọi thành `/howls-herder-helper`; cài bằng `claude plugin install howls-herder-helper@howls-skills` hoặc `npx skills add … -s howls-herder-helper`. Ai đã cài tên cũ: gỡ `howls-herder-pm` rồi cài lại tên mới. Nội dung và hành vi skill không đổi.
+- Thêm cụm kích hoạt "herder helper" vào mô tả skill (vẫn giữ "herder pm").
+
 ## [1.0.0] - 2026-09-21
 
 ### Added

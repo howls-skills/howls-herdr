@@ -1,0 +1,149 @@
+# howls-herder-helper
+
+Skill cho Claude Code để **Claude làm PM điều phối một team 4 agent qua Herdr** (terminal multiplexer cho coding agent) khi làm một tính năng: `ba` + `senior` chạy `claude`, `middle` + `tester` chạy `agy` (Antigravity CLI), mỗi agent một pane, `middle` và `tester` có worktree riêng. Quy trình spec → design → build → review → test, có 3 gate chờ bạn duyệt. PM không tự viết code production: nó giao việc, theo dõi, kiểm tra kết quả, xử lý sự cố và báo cáo.
+
+Dùng khi tính năng đủ lớn để chia việc cho nhiều agent. Task một agent tự làm được, hoặc chỉ cần điều khiển một pane lẻ, thì dùng thẳng skill `herdr`.
+
+## Team
+
+| Agent | Vai trò | Kind | Làm việc ở | Được ghi |
+|---|---|---|---|---|
+| `ba` | Business Analyst | claude | `<ROOT>` (chỉ đọc code) | chỉ file trong `.team/<slug>/` |
+| `senior` | Senior dev / tech lead | claude | `<ROOT>`, nhánh `feat/<slug>` | code, review, merge |
+| `middle` | Middle dev | agy | `<repo>--middle`, nhánh `feat/<slug>-middle` | chỉ file brief cho phép |
+| `tester` | QA / Tester | agy | `<repo>--test`, nhánh `feat/<slug>-test` | chỉ file test, fixture, test data |
+
+Quy tắc vàng: mỗi worktree chỉ có một agent ghi tại một thời điểm; hai dev không sửa cùng một file trong cùng một wave.
+
+## Quy trình
+
+| Phase | Ai làm | Việc | Gate |
+|---|---|---|---|
+| 0 — Khởi tạo | PM | Kiểm môi trường, tạo nhánh + 2 worktree + 4 pane, sinh role card, khởi động và onboard agent, tạo `board.md` | |
+| 1 — Phân tích | `ba` | Viết `spec.md`; PM review, gom câu hỏi mở hỏi bạn một lượt | **G1**: duyệt spec |
+| 2 — Thiết kế | `senior` | Viết `design.md` + `tasks.md` (task, owner, wave, file được phép sửa), xác định lệnh test/lint | **G2**: duyệt design |
+| 3 — Xây dựng | `senior` + `middle` song song, `tester` viết test plan | Làm theo wave; task của `middle` được `senior` review rồi merge | |
+| 4 — Kiểm thử | `tester` | Chạy toàn bộ test, viết `test-report.md`, mỗi bug một file | |
+| 4b — Sửa lỗi | owner của task | Sửa → review → retest kèm regression | |
+| 5 — Hoàn tất | `senior` + PM | Merge nhánh test, chạy test + lint lần cuối, PM tự kiểm độc lập, viết `summary.md` | **G3**: nghiệm thu |
+
+PM chỉ làm phiền bạn ở 3 gate, khi có câu hỏi mở, khi có quyền cần bạn duyệt, hoặc khi phải leo thang: quá `MAX_REVIEW_ROUNDS` vòng review, quá `MAX_BUG_LOOPS` vòng sửa lỗi mà còn bug critical/major, hay một worker im lặng 2 lần liên tiếp cho cùng một task.
+
+## Khác gì skill `herdr` gốc
+
+`herdr` là tài liệu tham chiếu CLI; `howls-herder-helper` là lớp điều phối đặt trên nó. Skill này **phụ thuộc** `herdr` chứ không thay thế: PM đọc `herdr` trước lệnh đầu tiên để lấy cú pháp, ID và quy tắc an toàn.
+
+| | `herdr` | `howls-herder-helper` |
+|---|---|---|
+| Tầng | Primitive: workspace, tab, pane, agent, ID, read source | Vai trò PM + quy trình 5 phase + 3 gate |
+| Phạm vi mặc định | Một sibling pane, cùng thư mục; không tạo worktree nếu bạn không yêu cầu | Tự tạo 3 nhánh `feat/<slug>*`, 2 worktree, 4 pane lưới 2×2 |
+| Hộp thoại của agent khác | Luôn hỏi bạn trước khi trả lời | PM tự duyệt trong một whitelist hẹp (xem [An toàn](#an-toàn)); ngoài whitelist vẫn hỏi bạn |
+| Nhận kết quả | Đọc màn hình; ghi ra file chỉ là phương án dự phòng | Luôn qua file: brief vào, report ra, dòng cuối `STATUS: DONE \| BLOCKED \| NEED_INPUT` |
+| Tín hiệu hoàn thành | Trạng thái `idle` / `done` | File output có dòng `STATUS:`, cộng PM tự kiểm `git log`, `git diff --stat` và kết quả test |
+| Bộ nhớ | Không có | `board.md` + `team.env`; mất ngữ cảnh thì đọc lại để làm tiếp |
+
+Phần của `herdr` mà skill này không dùng: `--machine` (máy SSH), `pane run` / `pane wait-output` cho lệnh thường, quản lý workspace/tab.
+
+## Yêu cầu
+
+- `herdr`, `agy`, `claude`, `jq`, `git` trên PATH.
+- Claude Code chạy **trong một pane của Herdr** (`HERDR_ENV=1`).
+- Skill `herdr` đã cài.
+- Repo git, working tree sạch; chưa có nhánh `feat/<slug>*` hay thư mục `<repo>--middle` / `<repo>--test` trùng tên (PM sẽ dừng và hỏi, không tự xoá).
+
+## Cài đặt
+
+```bash
+# Claude Code plugin
+claude plugin marketplace add https://scm.howlpendragon.io.vn/howlpendragon/howls-skills.git
+claude plugin install howls-herder-helper@howls-skills
+
+# hoặc npx skills (user-level)
+npx skills add https://scm.howlpendragon.io.vn/howlpendragon/howls-skills.git -g -a claude-code -s howls-herder-helper
+```
+
+## Dùng
+
+Mở Claude Code trong một pane Herdr tại repo cần làm, rồi gọi:
+
+```
+/howls-herder-helper <mô tả tính năng cần làm>
+```
+
+Hoặc nói tự nhiên: "làm PM", "điều phối team", "chạy team herdr", "herder helper", "giao cho team làm tính năng X".
+
+PM sẽ:
+
+- Chọn `<slug>` kebab-case từ yêu cầu, tạo nhánh `feat/<slug>` tại repo và 2 worktree cạnh repo: `<repo>--middle`, `<repo>--test`.
+- Chia 4 pane lưới 2×2 bên phải pane PM (`ba` | `middle` ở trên, `senior` | `tester` ở dưới), mỗi pane mở đúng thư mục làm việc.
+- Tạo `.team/<slug>/` trong repo (đã thêm vào `.git/info/exclude`, không lọt vào commit) và sinh role card cho từng agent.
+- Giao việc bằng file brief; prompt gửi cho worker chỉ là một câu trỏ tới brief.
+
+Gọi lại với cùng slug khi `.team/<slug>/board.md` đã tồn tại: PM hỏi bạn tiếp tục phiên cũ (đọc `board.md` + `team.env`, làm tiếp từ phase ghi trên board) hay đổi slug mới.
+
+## Cấu hình
+
+Sửa block "Cấu hình" đầu [SKILL.md](SKILL.md), hoặc nói với PM khi gọi skill. Không nói gì thì dùng mặc định.
+
+| Khoá | Mặc định | Ý nghĩa |
+|---|---|---|
+| `DOC_LANG` | tiếng Việt cho tài liệu; tiếng Anh cho code, comment, commit message | Ngôn ngữ đầu ra |
+| `TEST_CMD`, `LINT_CMD` | trống | Để trống thì `senior` tự xác định từ repo và ghi vào `design.md` |
+| `BA_ARGS` | `--model sonnet` | Tham số truyền cho `claude` của `ba` |
+| `SENIOR_ARGS` | `--model opus` | Tham số truyền cho `claude` của `senior` |
+| `MIDDLE_ARGS`, `TESTER_ARGS` | trống | Tham số truyền cho `agy` |
+| `REQUIRE_DESIGN_APPROVAL` | `yes` | `no` thì bỏ gate G2 |
+| `MAX_REVIEW_ROUNDS` | `3` | Số vòng review tối đa cho một task trước khi hỏi bạn |
+| `MAX_BUG_LOOPS` | `3` | Số vòng sửa lỗi tối đa trước khi hỏi bạn |
+| `WAIT_MS` | `540000` | Thời gian chờ mỗi lệnh (Bash tool giới hạn khoảng 10 phút) |
+
+`DOC_LANG`, `TEST_CMD`, `LINT_CMD` của một phiên nằm ở `.team/<slug>/config.md`; đổi giá trị không cần sinh lại role card. Muốn đổi cách từng vai làm việc, sửa `assets/roles/{common,ba,senior,middle,tester}.md` — có hiệu lực từ lần khởi tạo team kế tiếp.
+
+## Thư mục `.team/<slug>/`
+
+```
+team.env          slug, đường dẫn, pane ID — để tra cứu
+config.md         DOC_LANG, TEST_CMD, LINT_CMD hiện hành
+board.md          phase, wave, bảng task, bug, quyền đã duyệt thay bạn, quyết định của bạn
+roles/            role card đã điền đường dẫn thật cho 4 agent
+briefs/           SPEC, DESIGN, TESTPLAN, T-nn, TEST-n …
+spec.md           đầu ra của ba
+design.md         đầu ra của senior
+tasks.md          task, owner, wave, file được phép sửa
+reports/          report từng task
+reviews/          T-nn-rK — review vòng K của task T-nn
+test-plan.md      đầu ra của tester
+test-report.md
+bugs/             B-nn, mỗi bug một file
+summary.md        báo cáo nghiệm thu ở G3
+```
+
+Mẫu brief, `config.md`, `board.md`: [references/templates.md](references/templates.md).
+
+## An toàn
+
+PM **được tự duyệt** khi worker hỏi quyền:
+
+- Trust thư mục repo và 2 worktree của team.
+- Đọc/tìm file trong dự án; tạo/sửa file trong phạm vi brief của worker đó và trong `.team/<slug>/`.
+- Chạy test, lint, typecheck, build, formatter.
+- `git status/diff/log/add/commit`; `git merge` giữa các nhánh `feat/<slug>*`.
+- Cài dependency đúng theo lockfile hiện có, không sửa lockfile (`npm ci`, `pnpm install --frozen-lockfile`).
+
+PM **phải hỏi bạn** trước khi duyệt: thêm/xoá/nâng dependency hoặc sửa lockfile; lệnh gọi mạng ngoài việc cài dependency; xoá hàng loạt hoặc sửa file ngoài dự án; đụng secrets, `.env`, DB hay migration trên môi trường thật; `git push`, `reset --hard`, `rebase`, force, xoá nhánh; sửa CI hoặc hạ tầng; và mọi thứ nó không chắc. Mọi quyền đã tự duyệt được ghi vào mục Approvals của `board.md` và liệt kê lại trong `summary.md`.
+
+Sau G3, PM **không** merge vào nhánh gốc, không push, không xoá worktree, không đóng pane hay dừng agent khi bạn chưa yêu cầu. Khi bạn bảo dọn: PM chỉ đóng đúng 4 pane nó đã tạo, bỏ qua worktree còn thay đổi chưa commit, không dùng `--force`, và giữ nguyên các nhánh `feat/<slug>*` cùng thư mục `.team/<slug>/`.
+
+Chi tiết lệnh chuẩn, cách chờ và chạy song song, xử lý sự cố, chính sách duyệt quyền, quy trình dọn dẹp: [references/herdr-ops.md](references/herdr-ops.md).
+
+## Cấu trúc package
+
+```
+SKILL.md                  vai trò PM, cấu hình, Phase 0–5
+references/herdr-ops.md   vận hành Herdr cho PM
+references/templates.md   mẫu brief, config.md, board.md
+assets/roles/             role card: common + ba, senior, middle, tester
+CHANGELOG.md
+```
+
+Version nằm ở `metadata.version` trong frontmatter của `SKILL.md`. Lịch sử thay đổi: [CHANGELOG.md](CHANGELOG.md).

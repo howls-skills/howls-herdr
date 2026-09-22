@@ -18,9 +18,59 @@ Mọi `<...>` thay bằng giá trị thật, đường dẫn tuyệt đối.
 - Output: <TEAM>/<reports|reviews|bugs>/<ID>.md — dòng cuối là STATUS
 ```
 
-ID: `SPEC`, `DESIGN`, `TESTPLAN`, `T-nn` (task), `T-nn-rK` (review vòng K), `TEST-n` (lần test), `B-nn` (bug).
+ID: `SPEC`, `DESIGN`, `TESTPLAN`, `T-nn` (task), `T-nn-rK` (review vòng K), `TEST-n` (lần test), `B-nn` (bug), `BR-nn-defend` / `BR-nn-attack` (brief battle review vòng nn), `BR-nn` (phán quyết của PM cho vòng đó).
 
-## 2. Config — `<TEAM>/config.md`
+## 2. Brief battle review — Phase 2.5
+
+### 2.1 `<TEAM>/briefs/BR-nn-defend.md` → `senior`
+
+```markdown
+# Brief BR-nn-defend → senior
+- Worktree / branch: <ROOT> / feat/<slug>
+- Chuẩn bị: không có
+- Quy trình: lập plan ở plan mode → chờ PM duyệt → thực hiện
+- Mục tiêu: bảo vệ design của chính bạn trước vòng công kích của tester. Không sửa design ở bước này.
+- Tài liệu: <TEAM>/design.md, <TEAM>/tasks.md
+- Được phép sửa: chỉ <TEAM>/battle/BR-nn-defend.md
+- Không được sửa: mọi file code, <TEAM>/design.md, <TEAM>/tasks.md
+- Nội dung bắt buộc: vì sao chọn phương án này · phương án nào đã loại và tại sao · rủi ro đã lường + cách chặn · chỗ bạn tự thấy yếu nhất
+- Output: <TEAM>/battle/BR-nn-defend.md — dòng cuối là STATUS
+```
+
+### 2.2 `<TEAM>/briefs/BR-nn-attack.md` → `tester`
+
+```markdown
+# Brief BR-nn-attack → tester
+- Worktree / branch: <WT_TEST> / feat/<slug>-test
+- Chuẩn bị: không có
+- Quy trình: thực hiện ngay, không qua plan
+- Mục tiêu: công kích design — tìm chỗ hỏng trước khi code, không đề xuất viết lại từ đầu.
+- Tài liệu: <TEAM>/design.md, <TEAM>/tasks.md, <TEAM>/spec.md (nếu có)
+- Được phép sửa: chỉ <TEAM>/battle/BR-nn-attack.md
+- Không được sửa: mọi file code, <TEAM>/design.md, <TEAM>/tasks.md — CẤM sửa design, chỉ chỉ ra vấn đề
+- Bắt buộc soi: AC nào chưa task nào phủ · edge case và trạng thái lỗi thiếu · rủi ro regression · giả định ngầm · chi phí bảo trì
+- Định dạng: mỗi luận điểm một mục `A-n` gồm vấn đề · kịch bản hỏng cụ thể · mức (critical | major | minor) · đề xuất
+- Output: <TEAM>/battle/BR-nn-attack.md — dòng cuối là STATUS
+```
+
+### 2.3 Phán quyết — `<TEAM>/battle/BR-nn.md` (PM viết)
+
+```markdown
+# Battle review BR-nn — <slug>
+Design: <TEAM>/design.md · Defend: <TEAM>/battle/BR-nn-defend.md · Attack: <TEAM>/battle/BR-nn-attack.md
+
+| A-n | Mức | Phán quyết | Lý do / việc phải làm |
+|-----|-----|------------|-----------------------|
+| A-1 | critical \| major \| minor | ACCEPT \| REJECT \| ESCALATE | <ACCEPT: senior sửa gì; REJECT: vì sao bác; ESCALATE: câu hỏi cho user> |
+
+Vòng: nn / MAX_BATTLE_ROUNDS · ACCEPT: <số> · REJECT: <số> · ESCALATE: <số>
+
+VERDICT: ACCEPT
+```
+
+Dòng cuối là `VERDICT: ACCEPT` (đi thẳng lên G2) hoặc `VERDICT: REWORK` (senior sửa design rồi chạy vòng `BR-(nn+1)`).
+
+## 3. Config — `<TEAM>/config.md`
 
 ```markdown
 # Config — <slug>
@@ -29,7 +79,7 @@ ID: `SPEC`, `DESIGN`, `TESTPLAN`, `T-nn` (task), `T-nn-rK` (review vòng K), `TE
 - LINT_CMD: <như trên>
 ```
 
-## 3. Board — `<TEAM>/board.md`
+## 4. Board — `<TEAM>/board.md`
 
 ```markdown
 # Board — <slug>
@@ -44,6 +94,11 @@ Trạng thái: open | closed. Nhãn = `<tên agent> (<provider>)`.
 | Task | Owner | Wave | Status | Round | Output | Ghi chú |
 |------|-------|------|--------|-------|--------|---------|
 Status: TODO → IN_PROGRESS → IN_REVIEW → CHANGES → APPROVED → MERGED → DONE
+
+## Battle
+| Vòng | Verdict | ACCEPT | REJECT | ESCALATE | File |
+|------|---------|--------|--------|----------|------|
+Bỏ qua battle review thì ghi một dòng lý do thay cho bảng (vd: `BATTLE_REVIEW=auto, không đạt ngưỡng (3 task, 1 wave) — bỏ qua`).
 
 ## Bugs
 | Bug | Severity | Owner | Status | Loop |

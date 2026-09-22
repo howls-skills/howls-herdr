@@ -1,4 +1,4 @@
-# howls-herder-helper
+# howls-herder
 
 Skill cho Claude Code để **Claude làm PM điều phối một team 4 agent qua Herdr** (terminal multiplexer cho coding agent) khi làm một tính năng: `ba` + `senior` chạy `claude`, `middle` + `tester` chạy `agy` (Antigravity CLI), pane mở theo nhu cầu và đóng khi vai đó xong việc, `middle` và `tester` có worktree riêng. Worker `claude` lập plan ở plan mode, PM duyệt plan rồi mới cho làm; worker `agy` chạy bypass quyền, nhận brief là làm ngay. Quy trình spec → design → build → review → test, có 3 gate chờ bạn duyệt. PM không tự viết code production: nó giao việc, theo dõi, kiểm tra kết quả, xử lý sự cố và báo cáo.
 
@@ -24,7 +24,7 @@ PM không dựng sẵn cả team. Pane của một vai chỉ mở khi quy trình
 | `ba` | Đầu Phase 1 | Sau khi bạn duyệt G1 |
 | `senior` | Đầu Phase 2 | Khi hết task / review / merge đang chờ; mở lại cho Phase 4b, Phase 5 |
 | `middle` | Khi giao task middle đầu tiên | Task đã approve + merge và chưa có task kế tiếp |
-| `tester` | Wave đầu Phase 3 (viết test plan) | Test plan đã kiểm; mở lại ở Phase 4, đóng khi test report cuối đã kiểm |
+| `tester` | Phase 2.5 nếu chạy battle review, ngược lại wave đầu Phase 3 (viết test plan) | Xong `BR-nn.md` → đóng; mở lại wave đầu Phase 3, test plan đã kiểm → đóng; mở lại ở Phase 4, đóng khi test report cuối đã kiểm |
 
 ### Worker claude chạy plan mode, worker agy chạy bypass
 
@@ -39,6 +39,7 @@ PM không dựng sẵn cả team. Pane của một vai chỉ mở khi quy trình
 | 0 — Khởi tạo | PM | Kiểm môi trường, tạo nhánh + 2 worktree, sinh role card, tạo `board.md` (chưa mở pane nào) | |
 | 1 — Phân tích | `ba` | Viết `spec.md`; PM review, gom câu hỏi mở hỏi bạn một lượt | **G1**: duyệt spec |
 | 2 — Thiết kế | `senior` | Viết `design.md` + `tasks.md` (task, owner, wave, file được phép sửa), xác định lệnh test/lint | **G2**: duyệt design |
+| 2.5 — Battle review (tuỳ chọn) | `senior` + `tester` | Chạy **trước G2**: `senior` bảo vệ design, `tester` công kích, PM đối chiếu ra phán quyết rồi mới trình bạn duyệt | |
 | 3 — Xây dựng | `senior` + `middle` song song, `tester` viết test plan | Làm theo wave; task của `middle` được `senior` review rồi merge | |
 | 4 — Kiểm thử | `tester` | Chạy toàn bộ test, viết `test-report.md`, mỗi bug một file | |
 | 4b — Sửa lỗi | owner của task | Sửa → review → retest kèm regression | |
@@ -46,11 +47,23 @@ PM không dựng sẵn cả team. Pane của một vai chỉ mở khi quy trình
 
 PM chỉ làm phiền bạn ở 3 gate, khi có câu hỏi mở, khi có quyền cần bạn duyệt, hoặc khi phải leo thang: quá `MAX_REVIEW_ROUNDS` vòng review, quá `MAX_BUG_LOOPS` vòng sửa lỗi mà còn bug critical/major, hay một worker im lặng 2 lần liên tiếp cho cùng một task.
 
+## Battle review
+
+Một vòng review đối kháng **tuỳ chọn** chèn sau khi `senior` viết xong design, **trước** khi bạn duyệt G2. Mục đích: bắt lỗi kiến trúc lúc còn là văn bản, thay vì phát hiện ở Phase 4 khi code đã viết xong.
+
+`senior` viết bản bảo vệ design của chính mình (vì sao chọn phương án này, phương án nào đã loại, rủi ro đã lường, chỗ tự thấy yếu nhất). `tester` viết bản công kích: mỗi luận điểm một mục `A-n` gồm vấn đề · kịch bản hỏng cụ thể · mức critical/major/minor · đề xuất, bắt buộc soi AC chưa được task nào phủ, edge case và trạng thái lỗi thiếu, rủi ro regression, giả định ngầm, chi phí bảo trì. Ở bước này cả hai **không được sửa code lẫn design** — chỉ lập luận. Hai vai chạy song song.
+
+PM đối chiếu hai bản rồi ra phán quyết cho từng `A-n`: `ACCEPT` (senior phải sửa design), `REJECT` (kèm lý do), `ESCALATE` (gom lại hỏi bạn). Verdict `REWORK` thì senior sửa design rồi chạy vòng sau, tối đa `MAX_BATTLE_ROUNDS` vòng; còn `A-n` critical chưa xử lý khi hết vòng thì PM dừng và hỏi bạn. Verdict `ACCEPT` thì đi thẳng lên G2 kèm đường dẫn file phán quyết.
+
+Ba file, đều nằm trong `.team/<slug>/battle/`: `BR-nn-defend.md` (senior), `BR-nn-attack.md` (tester), `BR-nn.md` (phán quyết của PM, dòng cuối `VERDICT: ACCEPT | REWORK`).
+
+Khi nào chạy: `BATTLE_REVIEW = no` bỏ hẳn, `yes` luôn chạy, `auto` (mặc định) thì PM đối chiếu ngưỡng — đạt ít nhất 2 trong 4 điều kiện sau thì hỏi bạn một câu có/không: `tasks.md` có ≥ 6 task hoặc ≥ 3 wave; design đổi schema DB, đổi public API hoặc thêm dependency; design chạm ≥ 10 file hoặc nhiều package; bạn mô tả yêu cầu là lớn / phức tạp / rủi ro cao.
+
 ## Khác gì skill `herdr` gốc
 
-`herdr` là tài liệu tham chiếu CLI; `howls-herder-helper` là lớp điều phối đặt trên nó. Skill này **phụ thuộc** `herdr` chứ không thay thế: PM đọc `herdr` trước lệnh đầu tiên để lấy cú pháp, ID và quy tắc an toàn.
+`herdr` là tài liệu tham chiếu CLI; `howls-herder` là lớp điều phối đặt trên nó. Skill này **phụ thuộc** `herdr` chứ không thay thế: PM đọc `herdr` trước lệnh đầu tiên để lấy cú pháp, ID và quy tắc an toàn.
 
-| | `herdr` | `howls-herder-helper` |
+| | `herdr` | `howls-herder` |
 |---|---|---|
 | Tầng | Primitive: workspace, tab, pane, agent, ID, read source | Vai trò PM + quy trình 5 phase + 3 gate |
 | Phạm vi mặc định | Một sibling pane, cùng thư mục; không tạo worktree nếu bạn không yêu cầu | Tự tạo 3 nhánh `feat/<slug>*`, 2 worktree; pane mở theo nhu cầu, có nhãn, đóng khi vai xong việc |
@@ -74,10 +87,10 @@ Phần của `herdr` mà skill này không dùng: `--machine` (máy SSH), `pane 
 ```bash
 # Claude Code plugin
 claude plugin marketplace add https://scm.howlpendragon.io.vn/howlpendragon/howls-skills.git
-claude plugin install howls-herder-helper@howls-skills
+claude plugin install howls-herder@howls-skills
 
 # hoặc npx skills (user-level)
-npx skills add https://scm.howlpendragon.io.vn/howlpendragon/howls-skills.git -g -a claude-code -s howls-herder-helper
+npx skills add https://scm.howlpendragon.io.vn/howlpendragon/howls-skills.git -g -a claude-code -s howls-herder
 ```
 
 ## Dùng
@@ -85,7 +98,7 @@ npx skills add https://scm.howlpendragon.io.vn/howlpendragon/howls-skills.git -g
 Mở Claude Code trong một pane Herdr tại repo cần làm, rồi gọi:
 
 ```
-/howls-herder-helper <mô tả tính năng cần làm>
+/howls-herder <mô tả tính năng cần làm>
 ```
 
 Hoặc nói tự nhiên: "làm PM", "điều phối team", "chạy team herdr", "herder helper", "giao cho team làm tính năng X".
@@ -111,6 +124,8 @@ Sửa block "Cấu hình" đầu [SKILL.md](SKILL.md), hoặc nói với PM khi 
 | `SENIOR_ARGS` | `--model opus` | Tham số truyền cho `claude` của `senior` |
 | `MIDDLE_ARGS`, `TESTER_ARGS` | trống | Tham số truyền cho `agy` |
 | `REQUIRE_DESIGN_APPROVAL` | `yes` | `no` thì bỏ gate G2 |
+| `BATTLE_REVIEW` | `auto` | `auto`: PM đối chiếu ngưỡng rồi hỏi bạn; `yes`: luôn chạy; `no`: bỏ hẳn Phase 2.5 |
+| `MAX_BATTLE_ROUNDS` | `1` | Số vòng `REWORK` tối đa của battle review trước khi hỏi bạn |
 | `MAX_REVIEW_ROUNDS` | `3` | Số vòng review tối đa cho một task trước khi hỏi bạn |
 | `MAX_BUG_LOOPS` | `3` | Số vòng sửa lỗi tối đa trước khi hỏi bạn |
 | `WAIT_MS` | `540000` | Thời gian chờ mỗi lệnh (Bash tool giới hạn khoảng 10 phút) |
@@ -124,12 +139,13 @@ team.env          slug, đường dẫn, pane ID của PM — để tra cứu
 config.md         DOC_LANG, TEST_CMD, LINT_CMD hiện hành
 board.md          phase, wave, bảng pane đang mở / đã đóng, task, bug, quyền và plan đã duyệt thay bạn, quyết định của bạn
 roles/            role card đã điền đường dẫn thật cho 4 agent
-briefs/           SPEC, DESIGN, TESTPLAN, T-nn, TEST-n …
+briefs/           SPEC, DESIGN, TESTPLAN, T-nn, BR-nn-defend, BR-nn-attack, TEST-n …
 spec.md           đầu ra của ba
 design.md         đầu ra của senior
 tasks.md          task, owner, wave, file được phép sửa
 reports/          report từng task
 reviews/          T-nn-rK — review vòng K của task T-nn
+battle/           BR-nn-defend, BR-nn-attack, BR-nn — vòng battle review (Phase 2.5)
 test-plan.md      đầu ra của tester
 test-report.md
 bugs/             B-nn, mỗi bug một file

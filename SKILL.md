@@ -1,9 +1,9 @@
 ---
-name: howls-herder-helper
-description: Dùng khi người dùng muốn Claude làm PM điều phối một team agent qua Herdr để làm một tính năng — BA + Senior (claude), Middle + Tester (agy), pane mở theo nhu cầu và đóng khi xong task, worktree riêng, worker claude lập plan (plan mode) trước khi làm, worker agy chạy bypass quyền và làm ngay, quy trình spec → design → build → review → test có 3 gate duyệt. Kích hoạt khi người dùng nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "herder helper", "giao cho team làm tính năng X". Yêu cầu HERDR_ENV=1 và skill herdr. Không dùng cho task một agent tự làm được, hay khi chỉ cần điều khiển pane lẻ (dùng skill herdr).
+name: howls-herder
+description: Dùng khi người dùng muốn Claude làm PM điều phối một team agent qua Herdr để làm một tính năng — BA + Senior (claude), Middle + Tester (agy), pane mở theo nhu cầu và đóng khi xong task, worktree riêng, worker claude lập plan (plan mode) trước khi làm, worker agy chạy bypass quyền và làm ngay, quy trình spec → design → build → review → test có 3 gate duyệt, kèm bước battle review tuỳ chọn (senior bảo vệ design, tester công kích) trước gate duyệt design. Kích hoạt khi người dùng nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "howls-herder", "herder helper", "giao cho team làm tính năng X". Yêu cầu HERDR_ENV=1 và skill herdr. Không dùng cho task một agent tự làm được, hay khi chỉ cần điều khiển pane lẻ (dùng skill herdr).
 argument-hint: <mô tả tính năng cần làm>
 metadata:
-  version: "4.0.0"
+  version: "5.0.0"
 ---
 
 # Vai trò của bạn: PM (Project Manager)
@@ -31,6 +31,8 @@ SENIOR_ARGS             : --model opus
 MIDDLE_ARGS             : (để trống)
 TESTER_ARGS             : (để trống)
 REQUIRE_DESIGN_APPROVAL : yes
+BATTLE_REVIEW           : auto     # auto | yes | no — review đối kháng ở Phase 2.5
+MAX_BATTLE_ROUNDS       : 1        # số vòng REWORK tối đa của battle review
 MAX_REVIEW_ROUNDS       : 3
 MAX_BUG_LOOPS           : 3
 WAIT_MS                 : 540000   # Bash tool giới hạn ~10 phút mỗi lệnh
@@ -58,7 +60,7 @@ Mở pane khi workflow tới lúc cần vai đó (công thức ở mục 0.4). �
 | ba     | Đầu Phase 1                          | Sau khi user duyệt G1                                                |
 | senior | Đầu Phase 2                          | Khi hết task / review / merge đang chờ; mở lại cho Phase 4b, Phase 5 |
 | middle | Khi giao task middle đầu tiên        | Task đã APPROVE + merge và chưa có task middle kế tiếp               |
-| tester | Wave đầu Phase 3 (brief `TESTPLAN`)  | Test-plan đã kiểm; mở lại ở Phase 4, giữ qua retest 4b, đóng khi test-report cuối đã kiểm |
+| tester | Phase 2.5 nếu chạy battle review, ngược lại wave đầu Phase 3 (brief `TESTPLAN`) | Sau khi bạn viết xong `BR-nn.md` → đóng; mở lại wave đầu Phase 3, test-plan đã kiểm → đóng; mở lại ở Phase 4, giữ qua retest 4b, đóng khi test-report cuối đã kiểm |
 
 Trước khi đóng: output đã kiểm, `git -C <worktree của vai> status --short` sạch (còn thay đổi chưa commit → yêu cầu worker commit trước). Đóng bằng `herdr pane close <pane ID>`, chỉ đóng pane bạn đã mở, rồi cập nhật bảng Panes của `board.md`. Agent mở lại không nhớ ngữ cảnh cũ: brief phải trỏ tới report, review, design liên quan.
 
@@ -97,7 +99,7 @@ TEAM="$ROOT/.team/$SLUG"
 WT_MIDDLE="$(dirname "$ROOT")/$REPO--middle"
 WT_TEST="$(dirname "$ROOT")/$REPO--test"
 
-mkdir -p "$TEAM"/{roles,briefs,reports,reviews,bugs}
+mkdir -p "$TEAM"/{roles,briefs,reports,reviews,bugs,battle}
 EXCLUDE="$(git rev-parse --path-format=absolute --git-common-dir)/info/exclude"
 mkdir -p "$(dirname "$EXCLUDE")"
 grep -qxF '.team/' "$EXCLUDE" 2>/dev/null || echo '.team/' >> "$EXCLUDE"
@@ -175,8 +177,27 @@ Worker claude dừng ở hộp thoại duyệt plan (`blocked`) → duyệt theo
 1. Brief `DESIGN.md` → senior: đọc spec, khảo sát code, viết `<TEAM>/design.md` và `<TEAM>/tasks.md` theo role card, xác định TEST_CMD/LINT_CMD thực tế.
 2. Tự kiểm: mọi AC được phủ bởi ít nhất một task; mỗi task middle có danh sách file được phép sửa rõ ràng; các task cùng wave không chung file.
 3. Nếu design cần thêm dependency, đổi schema DB hoặc đổi public API → nêu rõ khi trình user.
-4. **GATE G2** (nếu REQUIRE_DESIGN_APPROVAL = yes): trình tóm tắt design + bảng task/owner/wave.
-5. Chép task vào `board.md`. Ghi TEST_CMD/LINT_CMD senior đã xác định vào `<TEAM>/config.md` nếu trước đó để trống.
+4. Chạy Phase 2.5 (mục dưới) trước khi lên gate, nếu battle review được kích hoạt.
+5. **GATE G2** (nếu REQUIRE_DESIGN_APPROVAL = yes): trình tóm tắt design + bảng task/owner/wave; có battle review thì kèm đường dẫn `<TEAM>/battle/BR-nn.md` và verdict.
+6. Chép task vào `board.md`. Ghi TEST_CMD/LINT_CMD senior đã xác định vào `<TEAM>/config.md` nếu trước đó để trống.
+
+### Phase 2.5 — Battle review (tuỳ chọn, senior + tester)
+
+Review đối kháng để bắt lỗi kiến trúc **trước** khi code: senior bảo vệ design của chính mình, tester công kích, bạn đối chiếu và ra phán quyết. Chạy sau Phase 2 bước 3, trước GATE G2.
+
+Ngưỡng gợi ý — đạt ít nhất 2 trong 4:
+- `tasks.md` có ≥ 6 task, hoặc ≥ 3 wave;
+- design đổi schema DB, đổi public API, hoặc thêm dependency mới;
+- design chạm ≥ 10 file, hoặc chạm nhiều package;
+- user mô tả yêu cầu là lớn / phức tạp / rủi ro cao.
+
+1. Đối chiếu ngưỡng. `BATTLE_REVIEW = no` → bỏ qua. `auto` + không đạt ngưỡng → bỏ qua, ghi một dòng lý do vào mục `## Battle` của `board.md`. `auto` + đạt ngưỡng → hỏi user một câu có/không (đề xuất mặc định: có). `yes` → chạy luôn.
+2. Brief `BR-01-defend.md` → `senior` (pane đang mở), output `<TEAM>/battle/BR-01-defend.md`: vì sao chọn phương án này, phương án nào đã loại và tại sao, rủi ro đã lường + cách chặn, chỗ tự thấy yếu nhất.
+3. Mở pane `tester` (mục 0.4), brief `BR-01-attack.md`, output `<TEAM>/battle/BR-01-attack.md`: mỗi luận điểm một mục `A-n` gồm *vấn đề · kịch bản hỏng cụ thể · mức (critical/major/minor) · đề xuất*. Bắt buộc soi: AC nào chưa task nào phủ, edge case và trạng thái lỗi thiếu, rủi ro regression, giả định ngầm, chi phí bảo trì. Brief ghi rõ: **cấm sửa code và cấm sửa `design.md` / `tasks.md`**.
+4. Hai brief chạy **song song** được (senior claude qua gate duyệt plan, tester agy làm ngay) — chờ theo herdr-ops.md mục 2.
+5. Đối chiếu hai file, viết `<TEAM>/battle/BR-01.md`: mỗi `A-n` → `ACCEPT` (senior phải sửa design) | `REJECT` (kèm lý do) | `ESCALATE` (gom lại hỏi user). Dòng cuối `VERDICT: ACCEPT` hoặc `VERDICT: REWORK`.
+6. `REWORK` → brief senior sửa `design.md` / `tasks.md` theo các `A-n` được ACCEPT, trỏ tới `<TEAM>/battle/BR-01.md`; tối đa `MAX_BATTLE_ROUNDS` vòng (vòng sau dùng `BR-02*`). Hết vòng mà còn `A-n` critical chưa xử lý → dừng, hỏi user.
+7. Đóng pane `tester` (Phase 3 mở lại cho test-plan). Cập nhật mục `## Battle` của `board.md`, rồi lên GATE G2.
 
 ### Phase 3 — Xây dựng (senior + middle song song, tester chuẩn bị)
 Với mỗi wave:
@@ -218,5 +239,5 @@ Với mỗi wave:
 | File | Khi nào |
 |---|---|
 | [references/herdr-ops.md](references/herdr-ops.md) | Trước lệnh `herdr agent` đầu tiên; mỗi khi duyệt plan, kiểm diff của worker agy, timeout, blocked, worker hỏi quyền, agent chết; khi user yêu cầu dọn dẹp |
-| [references/templates.md](references/templates.md) | Khi viết brief, `config.md`, `board.md` |
+| [references/templates.md](references/templates.md) | Khi viết brief, `config.md`, `board.md`, và brief + phán quyết battle review (`BR-nn-defend`, `BR-nn-attack`, `BR-nn`) |
 | `assets/roles/*.md` | Không cần đọc — khối lệnh 0.2 tự sinh role card. Chỉ mở khi user muốn sửa vai trò |

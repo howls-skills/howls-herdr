@@ -2,6 +2,22 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [5.0.0] - 2026-09-22
+
+### Changed
+
+- **Không tương thích ngược:** đổi tên package, plugin và skill `howls-herder-helper` → `howls-herder`. Lệnh gọi thành `/howls-herder`; cài bằng `claude plugin install howls-herder@howls-skills` hoặc `npx skills add … -s howls-herder`. Ai đã cài tên cũ: gỡ `howls-herder-helper` rồi cài lại tên mới — kể cả bản cài trong `.agents/skills/` và symlink `.claude/skills/` của từng project. Thư mục package đổi từ `howls-herder-helper/` sang `howls-herder/`, nên mọi đường dẫn trỏ thẳng vào package đều phải sửa.
+- `description` giữ nguyên các cụm kích hoạt cũ ("herder helper", "herder pm", "làm PM", "điều phối team", "chạy team herdr") nên gọi tự nhiên bằng tên cũ vẫn trúng skill; chỉ lệnh slash và tên khi cài là đổi.
+- Tag release đổi tiền tố: `howls-herder-v<version>` (trước là `howls-herder-helper-v<version>`).
+
+### Added
+
+- **Battle review (Phase 2.5, tuỳ chọn)** — một vòng review đối kháng chèn sau khi `senior` viết xong design, **trước** GATE G2: `senior` bảo vệ design của chính mình (`battle/BR-nn-defend.md`), `tester` công kích (`battle/BR-nn-attack.md`, mỗi luận điểm một mục `A-n` gồm vấn đề · kịch bản hỏng cụ thể · mức critical/major/minor · đề xuất), PM đối chiếu và ra phán quyết (`battle/BR-nn.md`, dòng cuối `VERDICT: ACCEPT | REWORK`). Ở bước này cả hai vai bị cấm sửa code và sửa design. Mục đích: bắt lỗi kiến trúc lúc còn là văn bản thay vì phát hiện ở Phase 4.
+- Hai khoá cấu hình: `BATTLE_REVIEW` (`auto` mặc định | `yes` | `no`) và `MAX_BATTLE_ROUNDS` (mặc định `1`). Với `auto`, PM đối chiếu ngưỡng — đạt ≥ 2 trong 4 điều kiện (≥ 6 task hoặc ≥ 3 wave; đổi schema DB / public API / thêm dependency; chạm ≥ 10 file hoặc nhiều package; user mô tả yêu cầu lớn hoặc rủi ro cao) thì hỏi user một câu có/không.
+- Thư mục `<TEAM>/battle/` được tạo sẵn ở Phase 0.2; mẫu brief `BR-nn-defend` / `BR-nn-attack` và mẫu phán quyết `BR-nn.md` trong `references/templates.md`; `board.md` thêm mục `## Battle`.
+- Role card: `senior` có nhiệm vụ bảo vệ design và sửa design theo các `A-n` được ACCEPT khi verdict là `REWORK`; `tester` có nhiệm vụ công kích design kèm lệnh cấm sửa code và design ở bước đó.
+- Vòng đời pane: `tester` mở sớm ở Phase 2.5 khi chạy battle review, đóng sau khi PM viết xong `BR-nn.md`, mở lại ở Phase 3 cho test plan.
+
 ## [4.0.0] - 2026-09-21
 
 ### Changed

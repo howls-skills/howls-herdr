@@ -3,7 +3,7 @@ name: howls-herder
 description: Dùng khi người dùng muốn Claude làm PM điều phối một team agent qua Herdr để làm một tính năng — BA + Senior (claude), Middle + Tester (agy), pane mở theo nhu cầu và đóng khi xong task, worktree riêng, worker claude lập plan (plan mode) rồi chạy bypass quyền sau khi được duyệt, worker agy chạy bypass quyền và làm ngay, quy trình spec → design → build → review → test có 3 gate duyệt, kèm bước battle review tuỳ chọn (senior bảo vệ design, tester công kích) trước gate duyệt design. Kích hoạt khi người dùng nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "howls-herder", "herder helper", "giao cho team làm tính năng X". Yêu cầu HERDR_ENV=1 và skill herdr. Không dùng cho task một agent tự làm được, hay khi chỉ cần điều khiển pane lẻ (dùng skill herdr).
 argument-hint: <mô tả tính năng cần làm>
 metadata:
-  version: "6.0.0"
+  version: "6.1.0"
 ---
 
 # Vai trò của bạn: PM (Project Manager)
@@ -61,6 +61,7 @@ Mở pane khi workflow tới lúc cần vai đó (công thức ở mục 0.4). �
 | senior | Đầu Phase 2                          | Khi hết task / review / merge đang chờ; mở lại cho Phase 4b, Phase 5 |
 | middle | Khi giao task middle đầu tiên        | Task đã APPROVE + merge và chưa có task middle kế tiếp               |
 | tester | Phase 2.5 nếu chạy battle review, ngược lại wave đầu Phase 3 (brief `TESTPLAN`) | Sau khi bạn viết xong `BR-nn.md` → đóng; mở lại wave đầu Phase 3, test-plan đã kiểm → đóng; mở lại ở Phase 4, giữ qua retest 4b, đóng khi test-report cuối đã kiểm |
+| battle (live) | Đầu Phase 2.5, cùng lúc mở pane `tester` | Cùng lúc đóng pane `tester` ở cuối Phase 2.5 |
 
 Trước khi đóng: output đã kiểm, `git -C <worktree của vai> status --short` sạch (còn thay đổi chưa commit → yêu cầu worker commit trước). Đóng bằng `herdr pane close <pane ID>`, chỉ đóng pane bạn đã mở, rồi cập nhật bảng Panes của `board.md`. Agent mở lại không nhớ ngữ cảnh cũ: brief phải trỏ tới report, review, design liên quan.
 
@@ -181,9 +182,9 @@ Worker claude dừng ở hộp thoại duyệt plan (`blocked`) → duyệt theo
 5. **GATE G2** (nếu REQUIRE_DESIGN_APPROVAL = yes): trình tóm tắt design + bảng task/owner/wave; có battle review thì kèm đường dẫn `<TEAM>/battle/BR-nn.md` và verdict.
 6. Chép task vào `board.md`. Ghi TEST_CMD/LINT_CMD senior đã xác định vào `<TEAM>/config.md` nếu trước đó để trống.
 
-### Phase 2.5 — Battle review (tuỳ chọn, senior + tester)
+### Phase 2.5 — Battle review (tuỳ chọn, senior + tester, theo lượt)
 
-Review đối kháng để bắt lỗi kiến trúc **trước** khi code: senior bảo vệ design của chính mình, tester công kích, bạn đối chiếu và ra phán quyết. Chạy sau Phase 2 bước 3, trước GATE G2.
+Review đối kháng để bắt lỗi kiến trúc **trước** khi code: tester công kích, senior phản biện từng luận điểm, bạn đối chiếu và ra phán quyết. Mọi lượt được ghi vào một transcript live để user xem realtime. Chạy sau Phase 2 bước 3, trước GATE G2.
 
 Ngưỡng gợi ý — đạt ít nhất 2 trong 4:
 - `tasks.md` có ≥ 6 task, hoặc ≥ 3 wave;
@@ -192,12 +193,25 @@ Ngưỡng gợi ý — đạt ít nhất 2 trong 4:
 - user mô tả yêu cầu là lớn / phức tạp / rủi ro cao.
 
 1. Đối chiếu ngưỡng. `BATTLE_REVIEW = no` → bỏ qua. `auto` + không đạt ngưỡng → bỏ qua, ghi một dòng lý do vào mục `## Battle` của `board.md`. `auto` + đạt ngưỡng → hỏi user một câu có/không (đề xuất mặc định: có). `yes` → chạy luôn.
-2. Brief `BR-01-defend.md` → `senior` (pane đang mở), output `<TEAM>/battle/BR-01-defend.md`: vì sao chọn phương án này, phương án nào đã loại và tại sao, rủi ro đã lường + cách chặn, chỗ tự thấy yếu nhất.
-3. Mở pane `tester` (mục 0.4), brief `BR-01-attack.md`, output `<TEAM>/battle/BR-01-attack.md`: mỗi luận điểm một mục `A-n` gồm *vấn đề · kịch bản hỏng cụ thể · mức (critical/major/minor) · đề xuất*. Bắt buộc soi: AC nào chưa task nào phủ, edge case và trạng thái lỗi thiếu, rủi ro regression, giả định ngầm, chi phí bảo trì. Brief ghi rõ: **cấm sửa code và cấm sửa `design.md` / `tasks.md`**.
-4. Hai brief chạy **song song** được (senior claude qua gate duyệt plan, tester agy làm ngay) — chờ theo herdr-ops.md mục 2.
-5. Đối chiếu hai file, viết `<TEAM>/battle/BR-01.md`: mỗi `A-n` → `ACCEPT` (senior phải sửa design) | `REJECT` (kèm lý do) | `ESCALATE` (gom lại hỏi user). Dòng cuối `VERDICT: ACCEPT` hoặc `VERDICT: REWORK`.
-6. `REWORK` → brief senior sửa `design.md` / `tasks.md` theo các `A-n` được ACCEPT, trỏ tới `<TEAM>/battle/BR-01.md`; tối đa `MAX_BATTLE_ROUNDS` vòng (vòng sau dùng `BR-02*`). Hết vòng mà còn `A-n` critical chưa xử lý → dừng, hỏi user.
-7. Đóng pane `tester` (Phase 3 mở lại cho test-plan). Cập nhật mục `## Battle` của `board.md`, rồi lên GATE G2.
+2. Mở pane viewer `battle (live)`: split như công thức 0.4 (cùng ANCHOR/DIR), `--cwd <TEAM>`, KHÔNG `agent start`.
+   ```bash
+   P=$(herdr pane split <ANCHOR> --direction <DIR> --cwd <TEAM> --no-focus | jq -r '.result.pane.pane_id')
+   herdr pane rename "$P" "battle (live)"
+   herdr pane run "$P" "touch <TEAM>/battle/log.md; tail -n +1 -F <TEAM>/battle/log.md"
+   ```
+   Ghi pane ID + nhãn vào bảng Panes của `board.md`.
+3. Brief `BR-01-defend.md` → `senior` (pane đang mở), output `<TEAM>/battle/BR-01-defend.md`: vì sao chọn phương án này, phương án nào đã loại và tại sao, rủi ro đã lường + cách chặn, chỗ tự thấy yếu nhất.
+4. Mở pane `tester` (mục 0.4), brief `BR-01-attack.md`, output `<TEAM>/battle/BR-01-attack.md`: mỗi luận điểm một mục `A-n` gồm *vấn đề · kịch bản hỏng cụ thể · mức (critical/major/minor) · đề xuất*. Bắt buộc soi: AC nào chưa task nào phủ, edge case và trạng thái lỗi thiếu, rủi ro regression, giả định ngầm, chi phí bảo trì. Brief ghi rõ: **cấm sửa code và cấm sửa `design.md` / `tasks.md`**.
+5. `BR-01-defend` và `BR-01-attack` chạy **song song** được (senior claude qua gate duyệt plan, tester agy làm ngay) — chờ theo herdr-ops.md mục 2.
+6. Lượt phản biện — brief `BR-01-rebut.md` → `senior`, trỏ tới `<TEAM>/battle/BR-01-attack.md`: mỗi `A-n` trả lời `ĐỒNG Ý — sẽ sửa gì` hoặc `PHẢN BÁC — lý do/dẫn chứng`. Output `<TEAM>/battle/BR-01-rebut.md`. Vẫn cấm sửa `design.md` / `tasks.md` ở bước này.
+7. Sau mỗi lượt (giao brief, defend xong, attack xong, rebut xong, phán quyết), append vào transcript live:
+   ```bash
+   { printf '\n── [%s] %s\n' "$(date +%H:%M)" "<ai> → <việc> (<file>)"; cat <file>; } >> <TEAM>/battle/log.md
+   ```
+   (sự kiện không gắn với file thì bỏ `cat`).
+8. Đối chiếu attack + rebut, viết `<TEAM>/battle/BR-01.md`: mỗi `A-n` → `ACCEPT` (senior phải sửa design, kể cả khi senior phản bác) | `REJECT` (kèm lý do) | `ESCALATE` (gom lại hỏi user). Dòng cuối `VERDICT: ACCEPT` hoặc `VERDICT: REWORK`. Append phán quyết vào `log.md`.
+9. `REWORK` → brief senior sửa `design.md` / `tasks.md` theo các `A-n` được ACCEPT, trỏ tới `<TEAM>/battle/BR-01.md`; tối đa `MAX_BATTLE_ROUNDS` vòng (vòng sau dùng `BR-02*`, lặp lại bước 3–8). Hết vòng mà còn `A-n` critical chưa xử lý → dừng, hỏi user.
+10. Đóng pane `tester` và pane `battle (live)` (Phase 3 mở lại pane `tester` cho test-plan; `log.md` giữ lại làm biên bản). Cập nhật mục `## Battle` của `board.md`, rồi lên GATE G2.
 
 ### Phase 3 — Xây dựng (senior + middle song song, tester chuẩn bị)
 Với mỗi wave:

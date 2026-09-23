@@ -18,7 +18,7 @@ Mọi `<...>` thay bằng giá trị thật, đường dẫn tuyệt đối.
 - Output: <TEAM>/<reports|reviews|bugs>/<ID>.md — dòng cuối là STATUS
 ```
 
-ID: `SPEC`, `DESIGN`, `TESTPLAN`, `T-nn` (task), `T-nn-rK` (review vòng K), `TEST-n` (lần test), `B-nn` (bug), `BR-nn-defend` / `BR-nn-attack` (brief battle review vòng nn), `BR-nn` (phán quyết của PM cho vòng đó).
+ID: `SPEC`, `DESIGN`, `TESTPLAN`, `T-nn` (task), `T-nn-rK` (review vòng K), `TEST-n` (lần test), `B-nn` (bug), `BR-nn-defend` / `BR-nn-attack` / `BR-nn-rebut` (brief battle review vòng nn), `BR-nn` (phán quyết của PM cho vòng đó).
 
 ## 2. Brief battle review — Phase 2.5
 
@@ -53,15 +53,30 @@ ID: `SPEC`, `DESIGN`, `TESTPLAN`, `T-nn` (task), `T-nn-rK` (review vòng K), `TE
 - Output: <TEAM>/battle/BR-nn-attack.md — dòng cuối là STATUS
 ```
 
-### 2.3 Phán quyết — `<TEAM>/battle/BR-nn.md` (PM viết)
+### 2.3 `<TEAM>/briefs/BR-nn-rebut.md` → `senior`
+
+```markdown
+# Brief BR-nn-rebut → senior
+- Worktree / branch: <ROOT> / feat/<slug>
+- Chuẩn bị: không có
+- Quy trình: lập plan ở plan mode → chờ PM duyệt (bypass) → thực hiện
+- Mục tiêu: phản biện từng luận điểm A-n của tester. Không sửa design ở bước này.
+- Tài liệu: <TEAM>/battle/BR-nn-attack.md
+- Được phép sửa: chỉ <TEAM>/battle/BR-nn-rebut.md
+- Không được sửa: mọi file code, <TEAM>/design.md, <TEAM>/tasks.md
+- Nội dung bắt buộc: mỗi A-n một dòng — ĐỒNG Ý (sẽ sửa gì) hoặc PHẢN BÁC (lý do/dẫn chứng)
+- Output: <TEAM>/battle/BR-nn-rebut.md — dòng cuối là STATUS
+```
+
+### 2.4 Phán quyết — `<TEAM>/battle/BR-nn.md` (PM viết)
 
 ```markdown
 # Battle review BR-nn — <slug>
-Design: <TEAM>/design.md · Defend: <TEAM>/battle/BR-nn-defend.md · Attack: <TEAM>/battle/BR-nn-attack.md
+Design: <TEAM>/design.md · Defend: <TEAM>/battle/BR-nn-defend.md · Attack: <TEAM>/battle/BR-nn-attack.md · Rebut: <TEAM>/battle/BR-nn-rebut.md
 
-| A-n | Mức | Phán quyết | Lý do / việc phải làm |
-|-----|-----|------------|-----------------------|
-| A-1 | critical \| major \| minor | ACCEPT \| REJECT \| ESCALATE | <ACCEPT: senior sửa gì; REJECT: vì sao bác; ESCALATE: câu hỏi cho user> |
+| A-n | Mức | Senior | Phán quyết | Lý do / việc phải làm |
+|-----|-----|--------|------------|-----------------------|
+| A-1 | critical \| major \| minor | ĐỒNG Ý \| PHẢN BÁC | ACCEPT \| REJECT \| ESCALATE | <ACCEPT: senior sửa gì; REJECT: vì sao bác; ESCALATE: câu hỏi cho user> |
 
 Vòng: nn / MAX_BATTLE_ROUNDS · ACCEPT: <số> · REJECT: <số> · ESCALATE: <số>
 
@@ -69,6 +84,14 @@ VERDICT: ACCEPT
 ```
 
 Dòng cuối là `VERDICT: ACCEPT` (đi thẳng lên G2) hoặc `VERDICT: REWORK` (senior sửa design rồi chạy vòng `BR-(nn+1)`).
+
+### 2.5 Transcript live — `<TEAM>/battle/log.md` (PM append, pane `battle (live)` tail -F)
+
+```bash
+{ printf '\n── [%s] %s\n' "$(date +%H:%M)" "<ai> → <việc> (<file>)"; cat <file>; } >> <TEAM>/battle/log.md
+```
+
+Append sau mỗi sự kiện: giao brief, defend/attack/rebut xong, phán quyết. Sự kiện không gắn file thì bỏ `cat`.
 
 ## 3. Config — `<TEAM>/config.md`
 
@@ -96,9 +119,9 @@ Trạng thái: open | closed. Nhãn = `<tên agent> (<provider>)`.
 Status: TODO → IN_PROGRESS → IN_REVIEW → CHANGES → APPROVED → MERGED → DONE
 
 ## Battle
-| Vòng | Verdict | ACCEPT | REJECT | ESCALATE | File |
-|------|---------|--------|--------|----------|------|
-Bỏ qua battle review thì ghi một dòng lý do thay cho bảng (vd: `BATTLE_REVIEW=auto, không đạt ngưỡng (3 task, 1 wave) — bỏ qua`).
+| Vòng | Verdict | ACCEPT | REJECT | ESCALATE | File | Log |
+|------|---------|--------|--------|----------|------|-----|
+Bỏ qua battle review thì ghi một dòng lý do thay cho bảng (vd: `BATTLE_REVIEW=auto, không đạt ngưỡng (3 task, 1 wave) — bỏ qua`). Có chạy thì cột Log trỏ `<TEAM>/battle/log.md`.
 
 ## Bugs
 | Bug | Severity | Owner | Status | Loop |

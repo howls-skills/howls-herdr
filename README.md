@@ -25,6 +25,7 @@ PM không dựng sẵn cả team. Pane của một vai chỉ mở khi quy trình
 | `senior` | Đầu Phase 2 | Khi hết task / review / merge đang chờ; mở lại cho Phase 4b, Phase 5 |
 | `middle` | Khi giao task middle đầu tiên | Task đã approve + merge và chưa có task kế tiếp |
 | `tester` | Phase 2.5 nếu chạy battle review, ngược lại wave đầu Phase 3 (viết test plan) | Xong `BR-nn.md` → đóng; mở lại wave đầu Phase 3, test plan đã kiểm → đóng; mở lại ở Phase 4, đóng khi test report cuối đã kiểm |
+| `battle (live)` | Cùng lúc mở pane `tester` ở Phase 2.5 | Cùng lúc đóng pane `tester` cuối Phase 2.5 |
 
 ### Worker claude plan rồi bypass, worker agy bypass ngay
 
@@ -49,15 +50,19 @@ PM chỉ làm phiền bạn ở 3 gate, khi có câu hỏi mở, khi có quyền
 
 ## Battle review
 
-Một vòng review đối kháng **tuỳ chọn** chèn sau khi `senior` viết xong design, **trước** khi bạn duyệt G2. Mục đích: bắt lỗi kiến trúc lúc còn là văn bản, thay vì phát hiện ở Phase 4 khi code đã viết xong.
+Một vòng review đối kháng **tuỳ chọn** chèn sau khi `senior` viết xong design, **trước** khi bạn duyệt G2. Mục đích: bắt lỗi kiến trúc lúc còn là văn bản, thay vì phát hiện ở Phase 4 khi code đã viết xong. Chỉ recommend cho task khó (xem "Khi nào chạy" dưới) — không hỏi tràn lan cho mọi task.
 
-`senior` viết bản bảo vệ design của chính mình (vì sao chọn phương án này, phương án nào đã loại, rủi ro đã lường, chỗ tự thấy yếu nhất). `tester` viết bản công kích: mỗi luận điểm một mục `A-n` gồm vấn đề · kịch bản hỏng cụ thể · mức critical/major/minor · đề xuất, bắt buộc soi AC chưa được task nào phủ, edge case và trạng thái lỗi thiếu, rủi ro regression, giả định ngầm, chi phí bảo trì. Ở bước này cả hai **không được sửa code lẫn design** — chỉ lập luận. Hai vai chạy song song.
+Chạy theo lượt, không còn độc lập hoàn toàn: `senior` viết bản bảo vệ design của chính mình (vì sao chọn phương án này, phương án nào đã loại, rủi ro đã lường, chỗ tự thấy yếu nhất) — chạy song song với `tester` viết bản công kích: mỗi luận điểm một mục `A-n` gồm vấn đề · kịch bản hỏng cụ thể · mức critical/major/minor · đề xuất, bắt buộc soi AC chưa được task nào phủ, edge case và trạng thái lỗi thiếu, rủi ro regression, giả định ngầm, chi phí bảo trì. Sau đó `senior` phản biện từng `A-n` của tester: ĐỒNG Ý (sẽ sửa gì) hoặc PHẢN BÁC (lý do/dẫn chứng). Ở mọi bước cả hai **không được sửa code lẫn design** — chỉ lập luận.
 
-PM đối chiếu hai bản rồi ra phán quyết cho từng `A-n`: `ACCEPT` (senior phải sửa design), `REJECT` (kèm lý do), `ESCALATE` (gom lại hỏi bạn). Verdict `REWORK` thì senior sửa design rồi chạy vòng sau, tối đa `MAX_BATTLE_ROUNDS` vòng; còn `A-n` critical chưa xử lý khi hết vòng thì PM dừng và hỏi bạn. Verdict `ACCEPT` thì đi thẳng lên G2 kèm đường dẫn file phán quyết.
+PM đối chiếu attack + phản biện rồi ra phán quyết cho từng `A-n`: `ACCEPT` (senior phải sửa design, kể cả khi senior phản bác), `REJECT` (kèm lý do), `ESCALATE` (gom lại hỏi bạn). Verdict `REWORK` thì senior sửa design rồi chạy vòng sau, tối đa `MAX_BATTLE_ROUNDS` vòng; còn `A-n` critical chưa xử lý khi hết vòng thì PM dừng và hỏi bạn. Verdict `ACCEPT` thì đi thẳng lên G2 kèm đường dẫn file phán quyết.
 
-Ba file, đều nằm trong `.team/<slug>/battle/`: `BR-nn-defend.md` (senior), `BR-nn-attack.md` (tester), `BR-nn.md` (phán quyết của PM, dòng cuối `VERDICT: ACCEPT | REWORK`).
+Bốn file, đều nằm trong `.team/<slug>/battle/`: `BR-nn-defend.md` (senior), `BR-nn-attack.md` (tester), `BR-nn-rebut.md` (senior phản biện), `BR-nn.md` (phán quyết của PM, dòng cuối `VERDICT: ACCEPT | REWORK`).
 
-Khi nào chạy: `BATTLE_REVIEW = no` bỏ hẳn, `yes` luôn chạy, `auto` (mặc định) thì PM đối chiếu ngưỡng — đạt ít nhất 2 trong 4 điều kiện sau thì hỏi bạn một câu có/không: `tasks.md` có ≥ 6 task hoặc ≥ 3 wave; design đổi schema DB, đổi public API hoặc thêm dependency; design chạm ≥ 10 file hoặc nhiều package; bạn mô tả yêu cầu là lớn / phức tạp / rủi ro cao.
+### Xem realtime
+
+PM mở thêm một pane `battle (live)` (không chạy agent, chỉ `tail -F`) ngay khi Phase 2.5 bắt đầu, đóng cùng lúc với pane `tester`. Sau mỗi lượt (giao brief, defend/attack/rebut xong, phán quyết), PM append nội dung vào `.team/<slug>/battle/log.md` — pane `battle (live)` hiện ngay lập tức, nên bạn xem được cả 2 agent "tranh luận" theo thời gian thực mà không cần tự mở từng file. `log.md` giữ lại sau khi đóng pane, làm biên bản.
+
+Khi nào chạy: `BATTLE_REVIEW = no` bỏ hẳn, `yes` luôn chạy, `auto` (mặc định) thì PM đối chiếu ngưỡng — đạt ít nhất 2 trong 4 điều kiện sau thì hỏi bạn một câu có/không: `tasks.md` có ≥ 6 task hoặc ≥ 3 wave; design đổi schema DB, đổi public API hoặc thêm dependency; design chạm ≥ 10 file hoặc nhiều package; bạn mô tả yêu cầu là lớn / phức tạp / rủi ro cao. Đây là ngưỡng "task khó" — task nhỏ, đơn giản thì `auto` tự bỏ qua, không hỏi.
 
 ## Khác gì skill `herdr` gốc
 
@@ -145,7 +150,7 @@ design.md         đầu ra của senior
 tasks.md          task, owner, wave, file được phép sửa
 reports/          report từng task
 reviews/          T-nn-rK — review vòng K của task T-nn
-battle/           BR-nn-defend, BR-nn-attack, BR-nn — vòng battle review (Phase 2.5)
+battle/           BR-nn-defend, BR-nn-attack, BR-nn-rebut, BR-nn, log.md — vòng battle review (Phase 2.5)
 test-plan.md      đầu ra của tester
 test-report.md
 bugs/             B-nn, mỗi bug một file

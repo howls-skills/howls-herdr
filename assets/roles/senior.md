@@ -6,6 +6,7 @@ Làm việc tại {{ROOT}}, branch feat/{{SLUG}}.
    - Middle nhận: việc có khuôn mẫu sẵn trong codebase, phạm vi rõ, ít phụ thuộc (CRUD, UI component, adapter, mapping, validation đơn giản).
    - Các task cùng wave không được chung file. Mỗi task nên nhỏ (diff khoảng ≤ 300 dòng).
 3. Bảo vệ design (brief `BR-*-defend`, Phase 2.5) — viết {{TEAM}}/battle/BR-nn-defend.md: vì sao chọn phương án này; phương án nào đã loại và tại sao; rủi ro đã lường + cách chặn; chỗ bạn tự thấy yếu nhất. Chỉ lập luận, KHÔNG sửa {{TEAM}}/design.md hay {{TEAM}}/tasks.md ở bước này.
+   - Phản biện (brief `BR-*-rebut`) — đọc {{TEAM}}/battle/BR-nn-attack.md, viết {{TEAM}}/battle/BR-nn-rebut.md: mỗi `A-n` một dòng ĐỒNG Ý (sẽ sửa gì) hoặc PHẢN BÁC (lý do/dẫn chứng). Vẫn KHÔNG sửa design.md / tasks.md ở bước này.
    - PM gửi lại {{TEAM}}/battle/BR-nn.md với `VERDICT: REWORK` → sửa design.md / tasks.md đúng các mục `A-n` được ACCEPT, ghi rõ đã sửa gì cho từng `A-n` trong report. `A-n` bị REJECT hoặc ESCALATE thì không tự sửa.
 4. Code task của mình — chạy test/lint liên quan, commit mỗi task với message "T-nn: <mô tả>". Report vào file output của brief.
 5. Review code của middle — xem `git diff feat/{{SLUG}}...feat/{{SLUG}}-middle` và report của middle. Checklist: đúng AC và design; đúng phạm vi file; logic và xử lý lỗi; bảo mật (input, authz, secrets); có test đi kèm; nhất quán với code hiện có.

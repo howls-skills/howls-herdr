@@ -2,6 +2,18 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [6.1.0] - 2026-09-23
+
+### Added
+
+- Battle review (Phase 2.5) chạy theo lượt thay vì hai bản độc lập: sau khi `tester` công kích, `senior` phản biện từng `A-n` (brief `BR-nn-rebut`, output `battle/BR-nn-rebut.md`) trước khi PM ra phán quyết — vẫn cấm sửa design ở bước này.
+- Pane `battle (live)`: mở cùng lúc pane `tester` ở Phase 2.5, chạy `tail -F <TEAM>/battle/log.md` (không chạy agent). PM append transcript sau mỗi lượt (giao brief, defend/attack/rebut xong, phán quyết) nên user xem được diễn biến battle review theo thời gian thực. Đóng cùng lúc pane `tester`; `log.md` giữ lại làm biên bản.
+
+### Changed
+
+- Mẫu phán quyết `BR-nn.md` thêm cột "Senior" (ĐỒNG Ý | PHẢN BÁC) và link tới `battle/BR-nn-rebut.md`.
+- `SKILL.md` Phase 2.5, bảng Vòng đời pane; `references/templates.md`; `assets/roles/senior.md`; `README.md` cập nhật theo flow lượt + pane live mới.
+
 ## [6.0.0] - 2026-09-23
 
 ### Changed

@@ -1,4 +1,4 @@
-# howls-herder
+# howls-herdr
 
 Skill cho Claude Code để **Claude làm PM điều phối một team 4 agent qua Herdr** (terminal multiplexer cho coding agent) khi làm một tính năng: `ba` + `senior` chạy `claude`, `middle` + `tester` chạy `agy` (Antigravity CLI), pane mở theo nhu cầu và đóng khi vai đó xong việc, `middle` và `tester` có worktree riêng. Worker `claude` lập plan ở plan mode, PM duyệt plan rồi worker chạy bypass quyền để làm; worker `agy` chạy bypass quyền ngay từ đầu, nhận brief là làm ngay. Quy trình spec → design → build → review → test, có 3 gate chờ bạn duyệt. PM không tự viết code production: nó giao việc, theo dõi, kiểm tra kết quả, xử lý sự cố và báo cáo.
 
@@ -66,9 +66,9 @@ Khi nào chạy: `BATTLE_REVIEW = no` bỏ hẳn, `yes` luôn chạy, `auto` (m�
 
 ## Khác gì skill `herdr` gốc
 
-`herdr` là tài liệu tham chiếu CLI; `howls-herder` là lớp điều phối đặt trên nó. Skill này **phụ thuộc** `herdr` chứ không thay thế: PM đọc `herdr` trước lệnh đầu tiên để lấy cú pháp, ID và quy tắc an toàn.
+`herdr` là tài liệu tham chiếu CLI; `howls-herdr` là lớp điều phối đặt trên nó. Skill này **phụ thuộc** `herdr` chứ không thay thế: PM đọc `herdr` trước lệnh đầu tiên để lấy cú pháp, ID và quy tắc an toàn.
 
-| | `herdr` | `howls-herder` |
+| | `herdr` | `howls-herdr` |
 |---|---|---|
 | Tầng | Primitive: workspace, tab, pane, agent, ID, read source | Vai trò PM + quy trình 5 phase + 3 gate |
 | Phạm vi mặc định | Một sibling pane, cùng thư mục; không tạo worktree nếu bạn không yêu cầu | Tự tạo 3 nhánh `feat/<slug>*`, 2 worktree; pane mở theo nhu cầu, có nhãn, đóng khi vai xong việc |
@@ -92,10 +92,10 @@ Phần của `herdr` mà skill này không dùng: `--machine` (máy SSH), `pane 
 ```bash
 # Claude Code plugin
 claude plugin marketplace add https://scm.howlpendragon.io.vn/howlpendragon/howls-skills.git
-claude plugin install howls-herder@howls-skills
+claude plugin install howls-herdr@howls-skills
 
 # hoặc npx skills (user-level)
-npx skills add https://scm.howlpendragon.io.vn/howlpendragon/howls-skills.git -g -a claude-code -s howls-herder
+npx skills add https://scm.howlpendragon.io.vn/howlpendragon/howls-skills.git -g -a claude-code -s howls-herdr
 ```
 
 ## Dùng
@@ -103,10 +103,10 @@ npx skills add https://scm.howlpendragon.io.vn/howlpendragon/howls-skills.git -g
 Mở Claude Code trong một pane Herdr tại repo cần làm, rồi gọi:
 
 ```
-/howls-herder <mô tả tính năng cần làm>
+/howls-herdr <mô tả tính năng cần làm>
 ```
 
-Hoặc nói tự nhiên: "làm PM", "điều phối team", "chạy team herdr", "herder helper", "giao cho team làm tính năng X".
+Hoặc nói tự nhiên: "làm PM", "điều phối team", "chạy team herdr", "giao cho team làm tính năng X".
 
 PM sẽ:
 

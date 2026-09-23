@@ -2,6 +2,13 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [7.0.0] - 2026-09-23
+
+### Changed
+
+- **BREAKING:** đổi tên skill/plugin/thư mục `howls-herder` → `howls-herdr`. Slash command mới `/howls-herdr`; cài bằng `claude plugin install howls-herdr@howls-skills` hoặc `npx skills add … -s howls-herdr`. Gỡ bản cũ: `claude plugin uninstall howls-herder@howls-skills`. Tag release từ nay là `howls-herdr-v<version>`.
+- Trigger: thêm "howls-herdr", vẫn nhận "howls-herder" cho quen tay; bỏ "herder helper".
+
 ## [6.1.0] - 2026-09-23
 
 ### Added

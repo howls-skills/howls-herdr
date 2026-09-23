@@ -1,9 +1,9 @@
 ---
-name: howls-herder
-description: Dùng khi người dùng muốn Claude làm PM điều phối một team agent qua Herdr để làm một tính năng — BA + Senior (claude), Middle + Tester (agy), pane mở theo nhu cầu và đóng khi xong task, worktree riêng, worker claude lập plan (plan mode) rồi chạy bypass quyền sau khi được duyệt, worker agy chạy bypass quyền và làm ngay, quy trình spec → design → build → review → test có 3 gate duyệt, kèm bước battle review tuỳ chọn (senior bảo vệ design, tester công kích) trước gate duyệt design. Kích hoạt khi người dùng nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "howls-herder", "herder helper", "giao cho team làm tính năng X". Yêu cầu HERDR_ENV=1 và skill herdr. Không dùng cho task một agent tự làm được, hay khi chỉ cần điều khiển pane lẻ (dùng skill herdr).
+name: howls-herdr
+description: Dùng khi người dùng muốn Claude làm PM điều phối một team agent qua Herdr để làm một tính năng — BA + Senior (claude), Middle + Tester (agy), pane mở theo nhu cầu và đóng khi xong task, worktree riêng, worker claude lập plan (plan mode) rồi chạy bypass quyền sau khi được duyệt, worker agy chạy bypass quyền và làm ngay, quy trình spec → design → build → review → test có 3 gate duyệt, kèm bước battle review tuỳ chọn (senior bảo vệ design, tester công kích) trước gate duyệt design. Kích hoạt khi người dùng nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "howls-herdr", "howls-herder", "giao cho team làm tính năng X". Yêu cầu HERDR_ENV=1 và skill herdr. Không dùng cho task một agent tự làm được, hay khi chỉ cần điều khiển pane lẻ (dùng skill herdr).
 argument-hint: <mô tả tính năng cần làm>
 metadata:
-  version: "6.1.0"
+  version: "7.0.0"
 ---
 
 # Vai trò của bạn: PM (Project Manager)

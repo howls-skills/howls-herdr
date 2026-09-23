@@ -2,6 +2,37 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [8.0.0] - 2026-09-24
+
+Skill chạy quá lâu (2 worker claude qua plan mode, PM chặn foreground chờ từng agent, 3 gate, review/test bắt buộc chờ) → v8 chỉ giữ claude ở pane PM, mọi worker là agy, PM chờ theo sự kiện thay vì polling.
+
+### Changed
+
+- **BREAKING:** đổi team. Claude ở pane gốc kiêm PM + BA, tự viết `spec.md`, `design.md`, `tasks.md`. Worker còn lại đều chạy `agy` bypass quyền: `dev-N` (dev, chạy song song), `tester`, `reviewer` (review độc lập), `defender` (bảo vệ plan ở battle review). Bỏ `ba`, `senior`, `middle`.
+- **BREAKING:** cấu hình bỏ `BA_ARGS`, `SENIOR_ARGS`, `MIDDLE_ARGS`, `TESTER_ARGS`, `WAIT_MS`, `REQUIRE_DESIGN_APPROVAL`, `MAX_REVIEW_ROUNDS`; thêm `DEV_MODEL`, `HARD_MODEL`, `MAX_PARALLEL_DEVS`, `TEST_LEVEL`, `INDEPENDENT_REVIEW`, `MAX_PLAN_ROUNDS`, `AGENT_TIMEOUT_MS`.
+- **BREAKING:** nhãn pane đổi từ `<tên agent> (<provider>)` sang `<role> (<provider> - <model>)`, vd `pm (claude - opus)`, `dev-1 (agy - gemini-3.8-flash-high)`. Pane gốc cũng được đổi nhãn.
+- **BREAKING:** 3 gate → 2 gate: G1 duyệt spec + plan, G2 nghiệm thu. Quy trình còn Phase 0–4 (0 khởi tạo, 1 spec + plan, 1.5 battle, 2 build, 2b review độc lập, 3 test, 3b sửa lỗi, 4 hoàn tất).
+- **BREAKING:** battle review chuyển lên trước G1 (Phase 1.5), vai đổi: `defender` (agy, `HARD_MODEL`) bảo vệ + phản biện plan thay `senior`, `tester` vẫn công kích; `REWORK` thì PM tự sửa `design.md` / `tasks.md`.
+- **BREAKING:** worker agy luôn plan trước: PM chuyển sang plan mode bằng `shift+tab`, worker ghi `plans/<ID>.md` với `STATUS: PLAN_READY` rồi dừng, PM duyệt mới cho làm (thay cho worker agy làm ngay).
+- PM tự merge nhánh `feat/<slug>-dev-N` vào `feat/<slug>` sau khi kiểm diff + test (không còn `senior` review/merge).
+- Worktree: bỏ `<repo>--middle`; Phase 0 chỉ tạo `<repo>--test`, worktree `<repo>--dev-N` tạo lúc mở pane dev.
+
+### Added
+
+- Dev song song: task cùng wave, không chung file → mỗi task một pane `dev-N` + worktree riêng, tối đa `MAX_PARALLEL_DEVS` (mặc định 3). Task `model: hard` chạy `HARD_MODEL`.
+- Gate plan dựa trên file `<TEAM>/plans/<ID>.md` + `STATUS: PLAN_READY`, không phụ thuộc hộp thoại của agent; sửa plan tối đa `MAX_PLAN_ROUNDS` vòng rồi hỏi user.
+- Chờ theo sự kiện: `herdr agent prompt … --wait --timeout <AGENT_TIMEOUT_MS>` chạy nền, harness báo PM khi worker dừng; không polling, không `sleep`. Hết timeout (mặc định 20 phút) PM mới chủ động kiểm, 2 lần liên tiếp thì báo user.
+- Phase 0 hỏi user mức test `TEST_LEVEL`: basic (mặc định — TEST_CMD + LINT_CMD + smoke theo AC, PM chờ) hoặc full (thêm test plan, e2e, regression — chạy nền, PM không chờ).
+- Review độc lập tuỳ chọn (`INDEPENDENT_REVIEW`): `reviewer` agy review diff từng task sau khi merge, chạy nền, không chặn PM; finding critical/major → task `B-nn`.
+- Model tự chọn qua `agy models`: `DEV_MODEL` = gemini `-high` mới nhất, `HARD_MODEL` = opus; ghi vào `team.env` + `config.md`, user ghi đè được.
+- Worker start với `--add-dir <TEAM>` để đọc/ghi thư mục team từ worktree riêng.
+- `summary.md` ghi rõ tác vụ nền (review, test full) còn đang chạy ở G2; finding về sau được báo user ngay.
+
+### Removed
+
+- Role card `ba.md`, `senior.md`, `middle.md`; thêm `dev.md`, `reviewer.md`.
+- Worker claude và cơ chế duyệt plan qua hộp thoại claude (phương án bypass permissions / auto-accept edits).
+
 ## [7.0.0] - 2026-09-23
 
 ### Changed

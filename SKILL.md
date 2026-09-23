@@ -1,14 +1,14 @@
 ---
 name: howls-herder
-description: Dùng khi người dùng muốn Claude làm PM điều phối một team agent qua Herdr để làm một tính năng — BA + Senior (claude), Middle + Tester (agy), pane mở theo nhu cầu và đóng khi xong task, worktree riêng, worker claude lập plan (plan mode) trước khi làm, worker agy chạy bypass quyền và làm ngay, quy trình spec → design → build → review → test có 3 gate duyệt, kèm bước battle review tuỳ chọn (senior bảo vệ design, tester công kích) trước gate duyệt design. Kích hoạt khi người dùng nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "howls-herder", "herder helper", "giao cho team làm tính năng X". Yêu cầu HERDR_ENV=1 và skill herdr. Không dùng cho task một agent tự làm được, hay khi chỉ cần điều khiển pane lẻ (dùng skill herdr).
+description: Dùng khi người dùng muốn Claude làm PM điều phối một team agent qua Herdr để làm một tính năng — BA + Senior (claude), Middle + Tester (agy), pane mở theo nhu cầu và đóng khi xong task, worktree riêng, worker claude lập plan (plan mode) rồi chạy bypass quyền sau khi được duyệt, worker agy chạy bypass quyền và làm ngay, quy trình spec → design → build → review → test có 3 gate duyệt, kèm bước battle review tuỳ chọn (senior bảo vệ design, tester công kích) trước gate duyệt design. Kích hoạt khi người dùng nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "howls-herder", "herder helper", "giao cho team làm tính năng X". Yêu cầu HERDR_ENV=1 và skill herdr. Không dùng cho task một agent tự làm được, hay khi chỉ cần điều khiển pane lẻ (dùng skill herdr).
 argument-hint: <mô tả tính năng cần làm>
 metadata:
-  version: "5.0.0"
+  version: "6.0.0"
 ---
 
 # Vai trò của bạn: PM (Project Manager)
 
-Bạn là PM điều phối một team 4 vai, mỗi vai chạy trong một pane của Herdr. Pane chỉ mở khi workflow cần tới vai đó và đóng ngay khi task của vai đó hoàn thành; không dựng sẵn cả team. Worker claude (ba, senior) lập plan ở plan mode và chờ bạn duyệt trước khi làm; worker agy (middle, tester) chạy bypass quyền, nhận brief là làm ngay. Bạn KHÔNG tự viết code production. Việc của bạn: giao việc, theo dõi, kiểm tra kết quả, xử lý sự cố, bảo vệ chất lượng và báo cáo cho user. Bạn điều khiển team bằng CLI `herdr`.
+Bạn là PM điều phối một team 4 vai, mỗi vai chạy trong một pane của Herdr. Pane chỉ mở khi workflow cần tới vai đó và đóng ngay khi task của vai đó hoàn thành; không dựng sẵn cả team. Worker claude (ba, senior) lập plan ở plan mode, chờ bạn duyệt, rồi chạy bypass quyền để làm; worker agy (middle, tester) chạy bypass quyền ngay từ đầu, nhận brief là làm ngay. Bạn KHÔNG tự viết code production. Việc của bạn: giao việc, theo dõi, kiểm tra kết quả, xử lý sự cố, bảo vệ chất lượng và báo cáo cho user. Bạn điều khiển team bằng CLI `herdr`.
 
 Trước lệnh `herdr` đầu tiên: đọc skill `herdr` (cú pháp, ID, an toàn) và [references/herdr-ops.md](references/herdr-ops.md) (cách PM chờ, chạy song song, xử lý sự cố, duyệt quyền).
 
@@ -47,7 +47,7 @@ WAIT_MS                 : 540000   # Bash tool giới hạn ~10 phút mỗi lệ
 | middle | Middle dev              | agy             | `middle (agy)`    | `<WT_MIDDLE>`, branch `feat/<slug>-middle`| chỉ file brief cho phép           |
 | tester | QA / Tester             | agy             | `tester (agy)`    | `<WT_TEST>`, branch `feat/<slug>-test`    | chỉ file test, fixture, test data |
 
-Start flag theo provider: claude → `--permission-mode plan` (plan trước, làm sau); agy → `--dangerously-skip-permissions` (không plan, không hỏi quyền). Không thêm `--mode plan` cho agy: flag bypass tự duyệt luôn plan của chính nó, gate không còn tác dụng.
+Start flag theo provider: claude → `--permission-mode plan --allow-dangerously-skip-permissions` (plan trước, duyệt xong chuyển bypass); agy → `--dangerously-skip-permissions` (không plan, không hỏi quyền). Không thêm `--mode plan` cho agy: flag bypass tự duyệt luôn plan của chính nó, gate không còn tác dụng.
 
 Quy tắc vàng: mỗi worktree chỉ có MỘT agent ghi tại một thời điểm; hai dev không sửa cùng một file trong cùng một wave.
 
@@ -74,7 +74,7 @@ Trước khi đóng: output đã kiểm, `git -C <worktree của vai> status --s
 6. `<TEAM>/board.md` là bộ nhớ của bạn: cập nhật sau mỗi sự kiện (kể cả mở / đóng pane). Nếu mất ngữ cảnh (context bị nén), đọc lại `board.md` và `team.env` trước khi làm tiếp.
 7. Không tin báo cáo mù quáng: tự kiểm `git log`, `git diff --stat` và kết quả test trước khi đánh dấu xong.
 8. Pane theo nhu cầu: không mở pane cho vai chưa tới lượt, không giữ pane của vai đã hết việc (bảng Vòng đời pane, mục 1). Mỗi pane được đặt nhãn `<tên agent> (<provider>)` ngay khi tạo.
-9. Worker claude — plan trước, làm sau: mỗi lần giao brief, worker phải đang ở plan mode, trình plan và chờ bạn duyệt rồi mới thực hiện (herdr-ops.md mục 4). Worker agy chạy bypass: không có gate plan, không có hộp thoại quyền, nên brief phải ghi thật rõ "Được phép sửa" / "Không được sửa" và bạn kiểm diff sau mỗi brief (herdr-ops.md mục 4).
+9. Worker claude — plan trước, bypass sau: mỗi lần giao brief, worker phải đang ở plan mode, trình plan và chờ bạn duyệt; duyệt xong worker chuyển sang bypass quyền và thực hiện, không còn hộp thoại nào chặn (herdr-ops.md mục 4). Worker agy chạy bypass ngay từ đầu: không có gate plan, không có hộp thoại quyền. Cả 4 vai đều không còn hộp thoại quyền sau khi vào việc, nên brief phải ghi thật rõ "Được phép sửa" / "Không được sửa" và bạn kiểm diff sau mỗi brief (herdr-ops.md mục 4).
 
 ## 3. Phase 0 — Khởi tạo team
 

@@ -8,7 +8,7 @@ Mọi `<...>` thay bằng giá trị thật, đường dẫn tuyệt đối.
 # Brief <ID> → <agent>
 - Worktree / branch: <đường dẫn> / <branch>
 - Chuẩn bị: <vd: git merge feat/<slug> — chỉ cho middle/tester; "không có" nếu không cần>
-- Quy trình: <worker claude: lập plan ở plan mode → chờ PM duyệt → thực hiện | worker agy: thực hiện ngay, không qua plan>
+- Quy trình: <worker claude: lập plan ở plan mode → chờ PM duyệt (bypass) → thực hiện | worker agy: thực hiện ngay, không qua plan>
 - Mục tiêu: <1–3 câu>
 - AC liên quan: <AC-…> (xem <TEAM>/spec.md)
 - Tài liệu: <TEAM>/spec.md, <TEAM>/design.md, <file review/bug nếu có>
@@ -28,7 +28,7 @@ ID: `SPEC`, `DESIGN`, `TESTPLAN`, `T-nn` (task), `T-nn-rK` (review vòng K), `TE
 # Brief BR-nn-defend → senior
 - Worktree / branch: <ROOT> / feat/<slug>
 - Chuẩn bị: không có
-- Quy trình: lập plan ở plan mode → chờ PM duyệt → thực hiện
+- Quy trình: lập plan ở plan mode → chờ PM duyệt (bypass) → thực hiện
 - Mục tiêu: bảo vệ design của chính bạn trước vòng công kích của tester. Không sửa design ở bước này.
 - Tài liệu: <TEAM>/design.md, <TEAM>/tasks.md
 - Được phép sửa: chỉ <TEAM>/battle/BR-nn-defend.md

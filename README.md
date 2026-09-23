@@ -1,6 +1,6 @@
 # howls-herder
 
-Skill cho Claude Code để **Claude làm PM điều phối một team 4 agent qua Herdr** (terminal multiplexer cho coding agent) khi làm một tính năng: `ba` + `senior` chạy `claude`, `middle` + `tester` chạy `agy` (Antigravity CLI), pane mở theo nhu cầu và đóng khi vai đó xong việc, `middle` và `tester` có worktree riêng. Worker `claude` lập plan ở plan mode, PM duyệt plan rồi mới cho làm; worker `agy` chạy bypass quyền, nhận brief là làm ngay. Quy trình spec → design → build → review → test, có 3 gate chờ bạn duyệt. PM không tự viết code production: nó giao việc, theo dõi, kiểm tra kết quả, xử lý sự cố và báo cáo.
+Skill cho Claude Code để **Claude làm PM điều phối một team 4 agent qua Herdr** (terminal multiplexer cho coding agent) khi làm một tính năng: `ba` + `senior` chạy `claude`, `middle` + `tester` chạy `agy` (Antigravity CLI), pane mở theo nhu cầu và đóng khi vai đó xong việc, `middle` và `tester` có worktree riêng. Worker `claude` lập plan ở plan mode, PM duyệt plan rồi worker chạy bypass quyền để làm; worker `agy` chạy bypass quyền ngay từ đầu, nhận brief là làm ngay. Quy trình spec → design → build → review → test, có 3 gate chờ bạn duyệt. PM không tự viết code production: nó giao việc, theo dõi, kiểm tra kết quả, xử lý sự cố và báo cáo.
 
 Dùng khi tính năng đủ lớn để chia việc cho nhiều agent. Task một agent tự làm được, hoặc chỉ cần điều khiển một pane lẻ, thì dùng thẳng skill `herdr`.
 
@@ -26,11 +26,11 @@ PM không dựng sẵn cả team. Pane của một vai chỉ mở khi quy trình
 | `middle` | Khi giao task middle đầu tiên | Task đã approve + merge và chưa có task kế tiếp |
 | `tester` | Phase 2.5 nếu chạy battle review, ngược lại wave đầu Phase 3 (viết test plan) | Xong `BR-nn.md` → đóng; mở lại wave đầu Phase 3, test plan đã kiểm → đóng; mở lại ở Phase 4, đóng khi test report cuối đã kiểm |
 
-### Worker claude chạy plan mode, worker agy chạy bypass
+### Worker claude plan rồi bypass, worker agy bypass ngay
 
-`ba` và `senior` được khởi động với `claude --permission-mode plan`. Mỗi lần nhận brief, worker khảo sát, trình plan và dừng ở hộp thoại duyệt; PM đọc plan, tự duyệt khi plan nằm trong phạm vi brief (file được phép sửa, không thêm dependency, phủ Definition of Done), ngược lại trả về sửa hoặc hỏi bạn. PM không bao giờ chọn phương án bật `bypass permissions`. Nếu alias shell của bạn ghi đè flag (vd `claude --dangerously-skip-permissions`), PM chuyển worker về plan mode bằng `shift+tab` trước khi giao việc.
+`ba` và `senior` được khởi động với `claude --permission-mode plan --allow-dangerously-skip-permissions`. Mỗi lần nhận brief, worker khảo sát, trình plan và dừng ở hộp thoại duyệt; PM đọc plan, tự duyệt bằng phương án "bypass permissions" khi plan nằm trong phạm vi brief (file được phép sửa, không thêm dependency, phủ Definition of Done) — worker sau đó thực hiện brief không còn hộp thoại quyền nào chặn; plan ngoài phạm vi → trả về sửa hoặc hỏi bạn. Không thấy phương án bypass trên màn hình (alias shell ghi đè flag, CLI cũ) → PM chọn "auto-accept edits" làm hẹp nhất thay thế. Brief kế tiếp cần plan mới thì PM chuyển worker về plan mode bằng `shift+tab`.
 
-`middle` và `tester` được khởi động với `agy --dangerously-skip-permissions`: không lập plan chờ duyệt, không hỏi quyền, nhận brief là làm ngay. Không ghép thêm `--mode plan`, vì flag bypass khiến agy tự duyệt luôn plan của chính nó. Giới hạn của hai vai này nằm ở brief (file được phép sửa), role card và việc PM kiểm `git status` + `git diff --stat` của worktree sau mỗi brief; task của `middle` vẫn qua review của `senior` trước khi merge. Đánh đổi: không còn hộp thoại nào chặn một lệnh sai của agy trước khi nó chạy.
+`middle` và `tester` được khởi động với `agy --dangerously-skip-permissions`: không lập plan chờ duyệt, không hỏi quyền, nhận brief là làm ngay. Không ghép thêm `--mode plan`, vì flag bypass khiến agy tự duyệt luôn plan của chính nó. Giới hạn của cả 4 vai sau khi vào bypass nằm ở brief (file được phép sửa), role card và việc PM kiểm `git status` + `git diff --stat` của worktree sau mỗi brief; task của `middle` vẫn qua review của `senior` trước khi merge. Đánh đổi: không còn hộp thoại nào chặn một lệnh sai của worker trước khi nó chạy.
 
 ## Quy trình
 
@@ -69,7 +69,7 @@ Khi nào chạy: `BATTLE_REVIEW = no` bỏ hẳn, `yes` luôn chạy, `auto` (m�
 | Phạm vi mặc định | Một sibling pane, cùng thư mục; không tạo worktree nếu bạn không yêu cầu | Tự tạo 3 nhánh `feat/<slug>*`, 2 worktree; pane mở theo nhu cầu, có nhãn, đóng khi vai xong việc |
 | Hộp thoại của agent khác | Luôn hỏi bạn trước khi trả lời | PM tự duyệt trong một whitelist hẹp (xem [An toàn](#an-toàn)); ngoài whitelist vẫn hỏi bạn |
 | Nhận kết quả | Đọc màn hình; ghi ra file chỉ là phương án dự phòng | Luôn qua file: brief vào, report ra, dòng cuối `STATUS: DONE \| BLOCKED \| NEED_INPUT` |
-| Cách worker làm | Tuỳ prompt | Worker claude: plan mode trước, PM duyệt rồi mới làm. Worker agy: bypass quyền, làm ngay, PM kiểm diff sau |
+| Cách worker làm | Tuỳ prompt | Worker claude: plan mode trước, PM duyệt rồi chạy bypass để làm. Worker agy: bypass quyền ngay từ đầu, làm ngay. Cả hai: PM kiểm diff sau mỗi brief |
 | Tín hiệu hoàn thành | Trạng thái `idle` / `done` | File output có dòng `STATUS:`, cộng PM tự kiểm `git log`, `git diff --stat` và kết quả test |
 | Bộ nhớ | Không có | `board.md` + `team.env`; mất ngữ cảnh thì đọc lại để làm tiếp |
 
@@ -108,7 +108,7 @@ PM sẽ:
 - Chọn `<slug>` kebab-case từ yêu cầu, tạo nhánh `feat/<slug>` tại repo và 2 worktree cạnh repo: `<repo>--middle`, `<repo>--test`.
 - Mở pane cho từng vai khi tới lượt (pane đầu tiên ở bên phải pane PM, các pane sau xếp dọc bên dưới), đặt nhãn `<tên agent> (<provider>)`, mở đúng thư mục làm việc; đóng pane khi vai đó xong việc.
 - Tạo `.team/<slug>/` trong repo (đã thêm vào `.git/info/exclude`, không lọt vào commit) và sinh role card cho từng agent.
-- Giao việc bằng file brief; prompt gửi cho worker chỉ là một câu trỏ tới brief. Worker claude trình plan trước, PM duyệt rồi mới làm; worker agy làm ngay.
+- Giao việc bằng file brief; prompt gửi cho worker chỉ là một câu trỏ tới brief. Worker claude trình plan trước, PM duyệt rồi worker chạy bypass để làm; worker agy làm ngay.
 
 Gọi lại với cùng slug khi `.team/<slug>/board.md` đã tồn tại: PM hỏi bạn tiếp tục phiên cũ (đọc `board.md` + `team.env`, làm tiếp từ phase ghi trên board) hay đổi slug mới.
 
@@ -156,12 +156,12 @@ Mẫu brief, `config.md`, `board.md`: [references/templates.md](references/templ
 
 ## An toàn
 
-Worker `agy` chạy bypass nên không hỏi quyền (trừ trust thư mục lúc khởi động); hai danh sách dưới đây áp cho hộp thoại của worker `claude`. Với `agy`, các việc ở danh sách "phải hỏi bạn" bị cấm trong role card (worker phải dừng với `STATUS: NEED_INPUT`) và PM kiểm diff sau mỗi brief.
+Cả 4 vai đều chạy bypass sau khi vào việc (worker `claude` sau khi PM duyệt plan, worker `agy` ngay từ đầu) nên không hỏi quyền (trừ trust thư mục lúc khởi động, và tiêu chí duyệt plan của worker `claude`). Các việc ở danh sách "phải hỏi bạn" bị cấm trong role card (worker phải dừng với `STATUS: NEED_INPUT`) và PM kiểm diff sau mỗi brief.
 
 PM **được tự duyệt** khi worker hỏi quyền:
 
 - Trust thư mục repo và 2 worktree của team.
-- Plan của worker nằm trong phạm vi brief (không bao giờ chọn phương án bật `bypass permissions`).
+- Plan của worker claude nằm trong phạm vi brief → duyệt bằng phương án bypass permissions (fallback: auto-accept edits).
 - Đọc/tìm file trong dự án; tạo/sửa file trong phạm vi brief của worker đó và trong `.team/<slug>/`.
 - Chạy test, lint, typecheck, build, formatter.
 - `git status/diff/log/add/commit`; `git merge` giữa các nhánh `feat/<slug>*`.

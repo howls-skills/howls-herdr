@@ -2,6 +2,14 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [6.0.0] - 2026-09-23
+
+### Changed
+
+- **Không tương thích ngược:** worker `claude` (`ba`, `senior`) start thêm `--allow-dangerously-skip-permissions` cùng `--permission-mode plan`. Mỗi brief vẫn qua plan mode → PM duyệt, nhưng PM duyệt bằng phương án "bypass permissions" thay vì "auto-accept edits" — worker thực hiện brief không còn hộp thoại quyền nào chặn. Không thấy phương án bypass trên màn hình (alias shell ghi đè flag, CLI cũ) → PM fallback "auto-accept edits" và ghi chú vào board.
+- Sau khi duyệt bypass, cả 4 vai (`ba`, `senior`, `middle`, `tester`) đều không còn hộp thoại quyền chặn lệnh: bước kiểm `git status --short` + `git diff --stat` sau mỗi brief — trước đây chỉ áp cho worker `agy` — nay áp cho cả worker `claude`.
+- `references/herdr-ops.md` mục 4, mục 5; `SKILL.md` mục 1, nguyên tắc 9; `references/templates.md` dòng "Quy trình"; `assets/roles/common.md`; `README.md` cập nhật theo hành vi mới.
+
 ## [5.0.0] - 2026-09-22
 
 ### Changed

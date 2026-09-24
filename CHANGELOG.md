@@ -2,6 +2,12 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [8.0.1] - 2026-09-24
+
+### Changed
+
+- Chuyển sang repo riêng `howls-skills/howls-herdr` (giữ lịch sử, tag đổi thành `vX.Y.Z`). Lệnh cài: marketplace `howls-skills/howls-skills`, hoặc `npx skills add` thẳng repo này.
+
 ## [8.0.0] - 2026-09-24
 
 Skill chạy quá lâu (2 worker claude qua plan mode, PM chặn foreground chờ từng agent, 3 gate, review/test bắt buộc chờ) → v8 chỉ giữ claude ở pane PM, mọi worker là agy, PM chờ theo sự kiện thay vì polling.

@@ -105,11 +105,11 @@ Phần của `herdr` mà skill này không dùng: `--machine` (máy SSH), `pane 
 
 ```bash
 # Claude Code plugin
-claude plugin marketplace add https://scm.howlpendragon.io.vn/howlpendragon/howls-skills.git
+claude plugin marketplace add https://scm.howlpendragon.io.vn/howls-skills/howls-skills.git
 claude plugin install howls-herdr@howls-skills
 
 # hoặc npx skills (user-level)
-npx skills add https://scm.howlpendragon.io.vn/howlpendragon/howls-skills.git -g -a claude-code -s howls-herdr
+npx skills add https://scm.howlpendragon.io.vn/howls-skills/howls-herdr.git -g -a claude-code
 ```
 
 ## Dùng

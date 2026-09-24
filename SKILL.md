@@ -3,7 +3,7 @@ name: howls-herdr
 description: Dùng khi người dùng muốn Claude làm PM điều phối một team agent qua Herdr để làm một tính năng — Claude ở pane gốc kiêm PM + BA tự viết spec và plan, mọi worker (dev, tester, reviewer) chạy agy bypass quyền (model gemini mới nhất, task khó dùng opus), dev chạy song song khi task độc lập, mỗi worker lập plan ở plan mode để PM duyệt rồi mới làm, PM không polling mà chờ theo sự kiện kèm timeout, review độc lập và test phức tạp chạy nền không chặn PM, 2 gate duyệt (spec + plan, nghiệm thu), kèm battle review tuỳ chọn trước gate plan. Kích hoạt khi người dùng nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "howls-herdr", "howls-herder", "giao cho team làm tính năng X". Yêu cầu HERDR_ENV=1 và skill herdr. Không dùng cho task một agent tự làm được, hay khi chỉ cần điều khiển pane lẻ (dùng skill herdr).
 argument-hint: <mô tả tính năng cần làm>
 metadata:
-  version: "8.0.0"
+  version: "8.0.1"
 ---
 
 # Vai trò của bạn: PM kiêm BA

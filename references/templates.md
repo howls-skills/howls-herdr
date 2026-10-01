@@ -25,7 +25,7 @@ Mọi `<...>` thay bằng giá trị thật, đường dẫn tuyệt đối.
 ```markdown
 ## T-nn — <tên ngắn>
 - Mô tả: <1–3 câu>
-- model: default | hard
+- model: easy | medium | hard   # easy → FLASH; medium → PRO; hard → OPUS plan rồi PRO code
 - Wave: <n>
 - File được phép sửa: <danh sách>
 - Phụ thuộc: <T-.. | không>
@@ -188,8 +188,11 @@ Append sau mỗi sự kiện: giao brief, defend/attack/rebut xong, phán quyế
 - DOC_LANG: <...>
 - TEST_CMD: <lệnh thật | "chưa xác định — PM ghi ở design.md">
 - LINT_CMD: <như trên>
-- DEV_MODEL: <model>
-- HARD_MODEL: <model>
+- FLASH_MODEL: <model>
+- PRO_MODEL: <model>
+- OPUS_MODEL: <model>
+- AGY_ACCOUNTS: <acct, …>
+- CLAUDE_ACCOUNTS: <acct, … | không có hcc>
 - TEST_LEVEL: basic | full
 - INDEPENDENT_REVIEW: yes | no
 ```
@@ -201,15 +204,15 @@ Append sau mỗi sự kiện: giao brief, defend/attack/rebut xong, phán quyế
 Phase: <0–4> | Wave: <n> | Cập nhật: <thời gian>
 
 ## Panes
-| Agent | Pane ID | Nhãn | Model | Trạng thái | Ghi chú |
-|-------|---------|------|-------|------------|---------|
-| pm | <P_PM> | pm (claude - <model>) | <model> | open | pane gốc |
-Trạng thái: open | closed. Nhãn = `<name> (agy - <model>)`.
+| Agent | Pane ID | Nhãn | Model | Account | Trạng thái | Ghi chú |
+|-------|---------|------|-------|---------|------------|---------|
+| pm | <P_PM> | pm (claude - <model>) | <model> | — | open | pane gốc |
+Trạng thái: open | closed. Nhãn = `<name> (agy:<acct> - <model>)` hoặc `<name> (claude:<acct> - <model>)`.
 
 ## Tasks
 | Task | Owner | Model | Wave | Status | Plan round | Output | Ghi chú |
 |------|-------|-------|------|--------|------------|--------|---------|
-Status: TODO → PLANNING → PLAN_APPROVED → IN_PROGRESS → DONE → MERGED (sai phạm vi / merge lỗi → CHANGES)
+Model: easy | medium | hard. Status: TODO → PLANNING → PLAN_APPROVED → IN_PROGRESS → DONE → MERGED (sai phạm vi / merge lỗi → CHANGES)
 
 ## Background
 | Tác vụ | Agent | Bắt đầu | Hạn timeout | Trạng thái |

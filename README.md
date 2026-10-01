@@ -1,6 +1,6 @@
 # howls-herdr
 
-Skill cho Claude Code để **Claude làm PM điều phối một team agent qua Herdr** (terminal multiplexer cho coding agent) khi làm một tính năng. Claude ở pane gốc kiêm PM + BA: tự viết spec, design và danh sách task. Mọi worker (`dev-N`, `tester`, `reviewer`, `defender`) chạy `agy` (Antigravity CLI) bypass quyền, model gemini mới nhất, task khó dùng opus. Nhiều `dev` chạy song song khi task độc lập, mỗi dev một worktree riêng. Worker nào cũng lập plan ở plan mode trước, PM duyệt plan rồi mới cho làm. PM không polling: giao việc bằng lệnh chờ chạy nền kèm timeout, chỉ xử lý khi worker báo về. Quy trình spec + plan → build → test có 2 gate chờ bạn duyệt. PM không tự viết code production: nó lên plan, giao việc, duyệt plan, merge, kiểm tra kết quả và báo cáo.
+Skill cho Claude Code để **Claude làm PM điều phối một team agent qua Herdr** (terminal multiplexer cho coding agent) khi làm một tính năng. Claude ở pane gốc kiêm PM + BA: tự viết spec, design và danh sách task. Mọi worker (`dev-N`, `tester`, `reviewer`, `defender`) chạy `agy` (Antigravity CLI) bypass quyền, model theo độ khó task: gemini flash (dễ), gemini pro (vừa), opus lập plan rồi pro code (khó). Hết quota thì tự đổi account agy bằng `hag`; mọi account agy hết thì worker chuyển sang `claude`, chọn account bằng `hcc`. Nhiều `dev` chạy song song khi task độc lập, mỗi dev một worktree riêng. Worker nào cũng lập plan ở plan mode trước, PM duyệt plan rồi mới cho làm. PM không polling: giao việc bằng lệnh chờ chạy nền kèm timeout, chỉ xử lý khi worker báo về. Quy trình spec + plan → build → test có 2 gate chờ bạn duyệt. PM không tự viết code production: nó lên plan, giao việc, duyệt plan, merge, kiểm tra kết quả và báo cáo.
 
 Dùng khi tính năng đủ lớn để chia việc cho nhiều agent. Task một agent tự làm được, hoặc chỉ cần điều khiển một pane lẻ, thì dùng thẳng skill `herdr`.
 
@@ -9,20 +9,21 @@ Dùng khi tính năng đủ lớn để chia việc cho nhiều agent. Task mộ
 | Agent | Vai trò | Chạy · model | Làm việc ở | Được ghi |
 |---|---|---|---|---|
 | `pm` | PM + BA, merge | `claude`, pane gốc · model hiện tại | `<ROOT>`, nhánh `feat/<slug>` | `.team/<slug>/`, merge; không code production |
-| `dev-N` | Developer | `agy` · `DEV_MODEL` (gemini mới nhất), task khó `HARD_MODEL` (opus) | `<repo>--dev-N`, nhánh `feat/<slug>-dev-N` | chỉ file brief cho phép |
-| `tester` | QA / Tester | `agy` · `DEV_MODEL` | `<repo>--test`, nhánh `feat/<slug>-test` | chỉ file test, fixture, test data |
-| `reviewer` | Review độc lập (tuỳ chọn) | `agy` · `DEV_MODEL` | `<ROOT>` (chỉ đọc) | chỉ `.team/<slug>/reviews/` |
-| `defender` | Bảo vệ plan ở battle review | `agy` · `HARD_MODEL` | `<ROOT>` (chỉ đọc) | chỉ `.team/<slug>/battle/` |
+| `dev-N` | Developer | `agy` · easy `FLASH_MODEL`, medium `PRO_MODEL`, hard `OPUS_MODEL` plan → `PRO_MODEL` code | `<repo>--dev-N`, nhánh `feat/<slug>-dev-N` | chỉ file brief cho phép |
+| `tester` | QA / Tester | `agy` · `FLASH_MODEL` | `<repo>--test`, nhánh `feat/<slug>-test` | chỉ file test, fixture, test data |
+| `reviewer` | Review độc lập (tuỳ chọn) | `agy` · `PRO_MODEL` | `<ROOT>` (chỉ đọc) | chỉ `.team/<slug>/reviews/` |
+| `defender` | Bảo vệ plan ở battle review | `agy` · `OPUS_MODEL` | `<ROOT>` (chỉ đọc) | chỉ `.team/<slug>/battle/` |
 
-- **Model tự chọn:** Phase 0 chạy `agy models`, lấy bản gemini `-high` version cao nhất làm `DEV_MODEL` và bản opus làm `HARD_MODEL`, ghi vào `team.env` + `config.md`. Đặt `DEV_MODEL` / `HARD_MODEL` trong cấu hình để ghi đè.
-- **Task khó** (`tasks.md` ghi `model: hard`: xuyên module, data model, public API, bảo mật, concurrency, thuật toán không có khuôn mẫu trong repo) → dev chạy `HARD_MODEL`; còn lại `DEV_MODEL`.
+- **Model tự chọn:** Phase 0 chạy `agy models`, lấy gemini `-flash-high` mới nhất làm `FLASH_MODEL`, gemini `-pro-high` mới nhất làm `PRO_MODEL`, bản opus làm `OPUS_MODEL`, ghi vào `team.env` + `config.md`. Đặt trong cấu hình để ghi đè.
+- **Độ khó task** (`tasks.md` ghi `model:`): `hard` (xuyên module, data model, public API, bảo mật, concurrency, thuật toán không có khuôn mẫu trong repo) → `OPUS_MODEL` lập plan, PM duyệt xong khởi động lại agent cùng pane bằng `PRO_MODEL` để code theo plan đã duyệt; `medium` (logic mới trong một module hoặc có khuôn mẫu) → `PRO_MODEL`; `easy` (sửa nhỏ, cơ học) → `FLASH_MODEL`.
+- **Quota & account:** trước khi mở pane, PM chọn account agy còn quota của nhóm model (Gemini cho flash/pro, Claude and GPT cho opus) bằng `hag quota`, nạp vào shell pane bằng `eval "$(hag env <acct>)"`. Hết quota giữa chừng → thoát agent, đổi account kế, start lại cùng model và làm tiếp trên worktree hiện tại. Mọi account agy hết → worker chạy `claude` (account chọn bằng `hcc`; plan task hard/defender dùng opus, còn lại sonnet). Claude cũng hết → PM dừng giao việc, báo bạn giờ reset sớm nhất.
 - **Dev song song:** task cùng wave, không sửa chung file → mỗi task một pane `dev-N` + worktree `<repo>--dev-N` riêng, tối đa `MAX_PARALLEL_DEVS`. Worktree dev tạo lúc mở pane, tái dùng cho task kế tiếp.
 
 Quy tắc vàng: mỗi worktree chỉ có một agent ghi tại một thời điểm; các task cùng wave không sửa chung file.
 
 ### Pane theo nhu cầu
 
-PM không dựng sẵn cả team. Pane của một vai chỉ mở khi quy trình tới lúc cần vai đó, được đặt nhãn `<role> (<provider> - <model>)` ngay khi tạo (vd `pm (claude - opus)`, `dev-1 (agy - gemini-3.8-flash-high)`, `dev-2 (agy - claude-opus-4-6-thinking)`), và đóng khi hàng đợi của vai đó trống: mọi brief đã có dòng `STATUS:` cuối và PM đã kiểm. Pane được giữ qua các vòng sửa của cùng một task; pane dev đang mở được tái dùng cho task kế tiếp cùng model.
+PM không dựng sẵn cả team. Pane của một vai chỉ mở khi quy trình tới lúc cần vai đó, được đặt nhãn `<role> (<provider>:<account> - <model>)` ngay khi tạo (vd `pm (claude - opus)`, `dev-1 (agy:work - gemini-3.8-flash-high)`, `dev-2 (agy:personal - claude-opus-4-6-thinking)`, `dev-3 (claude:main - sonnet)`), và đóng khi hàng đợi của vai đó trống: mọi brief đã có dòng `STATUS:` cuối và PM đã kiểm. Pane được giữ qua các vòng sửa của cùng một task; pane dev đang mở được tái dùng cho task kế tiếp cùng model.
 
 | Vai | Mở | Đóng |
 |---|---|---|
@@ -49,7 +50,7 @@ Việc phụ không chặn PM: review độc lập và test full chạy nền th
 | Phase | Ai làm | Việc | Gate |
 |---|---|---|---|
 | 0 — Khởi tạo | PM | Kiểm môi trường, tạo nhánh + worktree test, chọn model, sinh role card, tạo `board.md`, **hỏi bạn mức test** (basic / full) và có review độc lập không (chưa mở pane worker nào) | |
-| 1 — Spec + Plan | PM (kiêm BA) | Tự viết `spec.md`, `design.md`, `tasks.md` (task, `model: default \| hard`, wave, file được phép sửa, AC, DoD), xác định lệnh test/lint | |
+| 1 — Spec + Plan | PM (kiêm BA) | Tự viết `spec.md`, `design.md`, `tasks.md` (task, `model: easy \| medium \| hard`, wave, file được phép sửa, AC, DoD), xác định lệnh test/lint | |
 | 1.5 — Battle review (tuỳ chọn) | `defender` + `tester` | Chạy **trước G1**: `defender` bảo vệ plan, `tester` công kích, PM ra phán quyết rồi mới trình bạn | |
 | — | | | **G1**: duyệt spec + plan |
 | 2 — Xây dựng | `dev-N` song song | Mỗi task: plan mode → PM duyệt plan → làm → report; PM kiểm diff + test rồi merge nhánh dev vào `feat/<slug>` | |
@@ -64,7 +65,7 @@ PM chỉ làm phiền bạn ở Phase 0 (mức test), 2 gate, khi có câu hỏi
 
 Một vòng review đối kháng **tuỳ chọn** chèn sau khi PM viết xong spec + plan, **trước** khi bạn duyệt G1. Mục đích: bắt lỗi kiến trúc lúc còn là văn bản, thay vì phát hiện ở Phase 3 khi code đã viết xong. Chỉ recommend cho task khó (xem "Khi nào chạy" dưới) — không hỏi tràn lan cho mọi task.
 
-Chạy theo lượt: `defender` (agy, `HARD_MODEL`) viết bản bảo vệ plan (vì sao chọn phương án này, phương án nào đã loại, rủi ro đã lường, chỗ tự thấy yếu nhất) — song song với `tester` viết bản công kích: mỗi luận điểm một mục `A-n` gồm vấn đề · kịch bản hỏng cụ thể · mức critical/major/minor · đề xuất, bắt buộc soi AC chưa được task nào phủ, edge case và trạng thái lỗi thiếu, rủi ro regression, giả định ngầm, chi phí bảo trì. Sau đó `defender` phản biện từng `A-n`: ĐỒNG Ý (nên sửa gì) hoặc PHẢN BÁC (lý do/dẫn chứng). Ở mọi bước cả hai **không được sửa code lẫn tài liệu plan** — chỉ lập luận, mỗi lượt ghi đúng một file trong `battle/`, không cần plan mode.
+Chạy theo lượt: `defender` (agy, `OPUS_MODEL`) viết bản bảo vệ plan (vì sao chọn phương án này, phương án nào đã loại, rủi ro đã lường, chỗ tự thấy yếu nhất) — song song với `tester` viết bản công kích: mỗi luận điểm một mục `A-n` gồm vấn đề · kịch bản hỏng cụ thể · mức critical/major/minor · đề xuất, bắt buộc soi AC chưa được task nào phủ, edge case và trạng thái lỗi thiếu, rủi ro regression, giả định ngầm, chi phí bảo trì. Sau đó `defender` phản biện từng `A-n`: ĐỒNG Ý (nên sửa gì) hoặc PHẢN BÁC (lý do/dẫn chứng). Ở mọi bước cả hai **không được sửa code lẫn tài liệu plan** — chỉ lập luận, mỗi lượt ghi đúng một file trong `battle/`, không cần plan mode.
 
 PM đối chiếu attack + phản biện rồi ra phán quyết cho từng `A-n`: `ACCEPT` (PM sửa `design.md` / `tasks.md`, kể cả khi defender phản bác), `REJECT` (kèm lý do), `ESCALATE` (gom lại hỏi bạn). Verdict `REWORK` thì PM sửa plan rồi chạy vòng sau, tối đa `MAX_BATTLE_ROUNDS` vòng; còn `A-n` critical chưa xử lý khi hết vòng thì PM dừng và hỏi bạn. Verdict `ACCEPT` thì đi thẳng lên G1 kèm đường dẫn file phán quyết.
 
@@ -95,10 +96,11 @@ Phần của `herdr` mà skill này không dùng: `--machine` (máy SSH), `pane 
 
 ## Yêu cầu
 
-- `herdr`, `agy`, `claude`, `jq`, `git` trên PATH (`claude` chỉ chạy ở pane PM).
+- `herdr`, `agy`, `claude`, `jq`, `git`, `hag` trên PATH (`claude` chạy ở pane PM, và ở worker khi mọi account agy hết quota).
+- `hcc` trên PATH để fallback worker sang `claude` khi mọi account agy hết quota (thiếu thì chỉ mất fallback này).
 - Claude Code chạy **trong một pane của Herdr** (`HERDR_ENV=1`).
 - Skill `herdr` đã cài.
-- `agy models` liệt kê được ít nhất một model gemini `-high` và một model opus (hoặc bạn tự đặt `DEV_MODEL` / `HARD_MODEL`).
+- `agy models` liệt kê được model gemini `-flash-high`, gemini `-pro-high` và opus (hoặc bạn tự đặt `FLASH_MODEL` / `PRO_MODEL` / `OPUS_MODEL`).
 - Repo git, working tree sạch; chưa có nhánh `feat/<slug>*` hay thư mục `<repo>--*` trùng tên (PM sẽ dừng và hỏi, không tự xoá).
 
 ## Cài đặt
@@ -126,7 +128,7 @@ PM sẽ:
 
 - Hỏi bạn một lượt: mức test (basic mặc định / full) và có review độc lập không (mặc định có).
 - Chọn `<slug>` kebab-case từ yêu cầu, tạo nhánh `feat/<slug>` tại repo và worktree `<repo>--test` cạnh repo; worktree `<repo>--dev-N` tạo khi mở pane dev.
-- Đổi nhãn pane gốc thành `pm (claude - <model>)`; mở pane cho từng vai khi tới lượt (pane đầu tiên ở bên phải pane PM, các pane sau xếp dọc bên dưới), đặt nhãn `<role> (agy - <model>)`, mở đúng thư mục làm việc; đóng pane khi vai đó xong việc.
+- Đổi nhãn pane gốc thành `pm (claude - <model>)`; mở pane cho từng vai khi tới lượt (pane đầu tiên ở bên phải pane PM, các pane sau xếp dọc bên dưới), nạp account agy, đặt nhãn `<role> (agy:<account> - <model>)`, mở đúng thư mục làm việc; đóng pane khi vai đó xong việc.
 - Tạo `.team/<slug>/` trong repo (đã thêm vào `.git/info/exclude`, không lọt vào commit) và sinh role card cho từng vai.
 - Giao việc bằng file brief; prompt gửi cho worker chỉ là một câu trỏ tới brief, chạy nền, chờ worker báo về.
 
@@ -140,8 +142,11 @@ Sửa block "Cấu hình" đầu [SKILL.md](SKILL.md), hoặc nói với PM khi 
 |---|---|---|
 | `DOC_LANG` | tiếng Việt cho tài liệu; tiếng Anh cho code, comment, commit message | Ngôn ngữ đầu ra |
 | `TEST_CMD`, `LINT_CMD` | trống | Để trống thì PM tự xác định từ repo ở Phase 1 và ghi vào `config.md` |
-| `DEV_MODEL` | `auto` | Model agy cho dev, tester, reviewer; `auto` = gemini `-high` mới nhất trong `agy models` |
-| `HARD_MODEL` | `auto` | Model agy cho task khó và `defender`; `auto` = model opus trong `agy models` |
+| `FLASH_MODEL` | `auto` | Task easy, `tester`; `auto` = gemini `-flash-high` mới nhất trong `agy models` |
+| `PRO_MODEL` | `auto` | Task medium, code task hard, `reviewer`; `auto` = gemini `-pro-high` mới nhất |
+| `OPUS_MODEL` | `auto` | Plan task hard, `defender`; `auto` = model opus trong `agy models` |
+| `AGY_ACCOUNTS` | `auto` | Account agy theo thứ tự ưu tiên khi xoay; `auto` = `hag list` |
+| `CLAUDE_ACCOUNTS` | `auto` | Account claude cho fallback; `auto` = `hcc list` |
 | `MAX_PARALLEL_DEVS` | `3` | Số pane dev tối đa chạy song song |
 | `TEST_LEVEL` | `ask` | `ask`: hỏi bạn ở Phase 0 (mặc định basic); `basic`: TEST_CMD + smoke theo AC, PM chờ; `full`: thêm test plan, e2e, regression, chạy nền |
 | `INDEPENDENT_REVIEW` | `ask` | `ask`: hỏi bạn ở Phase 0 (mặc định có); `yes` / `no`: bật / tắt `reviewer` chạy nền |
@@ -156,13 +161,13 @@ Sửa block "Cấu hình" đầu [SKILL.md](SKILL.md), hoặc nói với PM khi 
 ## Thư mục `.team/<slug>/`
 
 ```
-team.env          slug, đường dẫn, pane ID của PM, DEV_MODEL, HARD_MODEL — để tra cứu
+team.env          slug, đường dẫn, pane ID của PM, FLASH_MODEL, PRO_MODEL, OPUS_MODEL — để tra cứu
 config.md         DOC_LANG, TEST_CMD, LINT_CMD, TEST_LEVEL, INDEPENDENT_REVIEW, model hiện hành
-board.md          phase, wave, bảng pane (kèm model), tác vụ nền đang chạy, task, bug, quyền và plan đã duyệt thay bạn, quyết định của bạn
+board.md          phase, wave, bảng pane (kèm model, account), tác vụ nền đang chạy, task, bug, quyền và plan đã duyệt thay bạn, quyết định của bạn
 roles/            role card đã điền đường dẫn thật: dev, tester, reviewer
 spec.md           PM viết
 design.md         PM viết
-tasks.md          task, model (default | hard), wave, file được phép sửa, AC, DoD
+tasks.md          task, model (easy | medium | hard), wave, file được phép sửa, AC, DoD
 briefs/           T-nn, B-nn, REVIEW-T-nn, TEST-1 / TEST-FULL, BR-nn-defend, BR-nn-attack, BR-nn-rebut …
 plans/            <ID>.md — plan của worker, dòng cuối STATUS: PLAN_READY
 reports/          report từng task
@@ -192,7 +197,7 @@ PM **phải hỏi bạn** trước khi duyệt: thêm/xoá/nâng dependency ho�
 
 PM tự merge các nhánh `feat/<slug>-dev-N` và `feat/<slug>-test` vào `feat/<slug>`. Sau G2, PM **không** merge vào nhánh gốc, không push, không xoá worktree khi bạn chưa yêu cầu. Khi bạn bảo dọn: PM chỉ đóng pane nó đã mở mà còn sót, bỏ qua worktree còn thay đổi chưa commit, không dùng `--force`, và giữ nguyên các nhánh `feat/<slug>*` cùng thư mục `.team/<slug>/`.
 
-Chi tiết lệnh chuẩn, chờ theo sự kiện, duyệt plan của worker agy, xử lý sự cố, chính sách duyệt quyền, quy trình dọn nhiều worktree dev: [references/herdr-ops.md](references/herdr-ops.md).
+Chi tiết lệnh chuẩn, chờ theo sự kiện, duyệt plan của worker agy, xử lý sự cố, quota & account, chính sách duyệt quyền, quy trình dọn nhiều worktree dev: [references/herdr-ops.md](references/herdr-ops.md).
 
 ## Cấu trúc package
 

@@ -2,6 +2,22 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [9.0.0] - 2026-10-01
+
+### Changed
+
+- **BREAKING:** cấu hình đổi `DEV_MODEL` / `HARD_MODEL` thành `FLASH_MODEL` (gemini `-flash-high` mới nhất), `PRO_MODEL` (gemini `-pro-high` mới nhất), `OPUS_MODEL` (opus); `team.env` + `config.md` ghi 3 model, model nào rỗng thì Phase 0 dừng.
+- **BREAKING:** `tasks.md` ghi `model: easy | medium | hard` thay `default | hard`: easy (sửa nhỏ, cơ học) → `FLASH_MODEL`, medium (logic mới trong một module hoặc có khuôn mẫu) → `PRO_MODEL`.
+- Task hard: `OPUS_MODEL` lập plan, PM duyệt xong thoát agent và start lại cùng pane bằng `PRO_MODEL` để code theo plan đã duyệt.
+- `reviewer` chạy `PRO_MODEL`, `tester` chạy `FLASH_MODEL`, `defender` giữ opus.
+- Nhãn pane worker kèm account: `<name> (agy:<acct> - <model>)` hoặc `<name> (claude:<acct> - <model>)`.
+
+### Added
+
+- Xoay account agy bằng `hag`: chọn account còn quota của nhóm model trước khi mở pane (`eval "$(hag env <acct>)"`); hết quota giữa chừng thì đổi account kế, start lại cùng model, làm tiếp trên worktree hiện tại (herdr-ops.md mục 7). Cấu hình `AGY_ACCOUNTS`.
+- Fallback claude qua `hcc` khi mọi account agy hết quota: worker chạy `claude` (plan task hard / defender dùng opus, còn lại sonnet); claude cũng hết thì PM dừng và báo giờ reset sớm nhất. Cấu hình `CLAUDE_ACCOUNTS`.
+- Cột Account trong bảng Panes của `board.md`; mọi lần đổi account ghi vào `## Decisions`.
+
 ## [8.0.1] - 2026-09-24
 
 ### Changed

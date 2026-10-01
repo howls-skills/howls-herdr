@@ -15,7 +15,7 @@ herdr agent read dev-1 --source recent-unwrapped --lines 80
 herdr agent read dev-1 --source visible --lines 6     # dòng trạng thái (plan mode?)
 
 # Nhãn pane, chuyển mode, đóng pane
-herdr pane rename <pane ID> "dev-1 (agy - <model>)"
+herdr pane rename <pane ID> "dev-1 (agy:<acct> - <model>)"
 herdr agent send-keys dev-1 shift+tab   # bật/tắt plan mode của agy (mục 4)
 herdr pane close <pane ID>              # chỉ pane team bạn đã mở
 
@@ -47,7 +47,7 @@ Khi lệnh nền thoát, xem exit code + output:
 - `agent_not_ready` khi `agent start` (thường là hộp thoại trust thư mục): `herdr agent read <name> --source recent-unwrapped --lines 40`, xử lý theo mục 5, rồi `herdr agent wait <name> --until idle --timeout 60000`.
 - Trạng thái `unknown`: đọc màn hình để tự đánh giá.
 - Herdr có thể báo `idle` khi agy hiện một kiểu hộp thoại nó chưa nhận diện. Idle mà thiếu file output → đọc màn hình.
-- Agent chết hoặc biến mất khỏi `herdr agent list`: đưa pane về shell prompt, `herdr agent start` lại cùng tên và pane với đúng flag `--model <m> --dangerously-skip-permissions --add-dir <TEAM>` (pane đã mất → mở pane mới theo SKILL.md mục 0.4, đặt lại nhãn, cập nhật bảng Panes). Gửi lại role card + brief hiện tại, ghi chú trên board (agent mới không nhớ ngữ cảnh cũ).
+- Agent chết hoặc biến mất khỏi `herdr agent list`: đưa pane về shell prompt, `herdr agent start` lại cùng tên và pane với đúng `--kind` (agy | claude), account (env của pane còn giữ; pane mới thì `eval` lại theo mục 7) và flag `--model <model đang ghi ở bảng Panes> --dangerously-skip-permissions --add-dir <TEAM>` (pane đã mất → mở pane mới theo SKILL.md mục 0.4, đặt lại nhãn, cập nhật bảng Panes). Gửi lại role card + brief hiện tại, ghi chú trên board (agent mới không nhớ ngữ cảnh cũ).
 - agy không đọc được file trong `<TEAM>`: cách chính là `--add-dir <TEAM>` lúc start (kiểm lại flag). Vẫn lỗi → copy file cần thiết (role card, `config.md`, brief, spec…) vào `<worktree>/.team/<slug>/` (đã exclude khỏi git), dùng đường dẫn đó trong brief; bạn đọc output ở đó bằng đường dẫn tuyệt đối.
 
 ## 4. Plan mode của worker agy
@@ -74,6 +74,12 @@ Plan đụng danh sách "PHẢI hỏi user" ở mục 5 → hỏi user.
 
 ### 4.4 Duyệt / trả sửa
 - **Duyệt**: `send-keys <name> shift+tab` tới khi dòng trạng thái không còn plan (đọc `--source visible --lines 6` sau mỗi lần), rồi prompt nền "Plan duyệt. Thực hiện brief <TEAM>/briefs/<ID>.md, ghi report <TEAM>/reports/<ID>.md".
+- **Duyệt task hard** (plan bằng `OPUS_MODEL`, code bằng `PRO_MODEL`):
+  1. Thoát agent (`herdr agent send-keys <name> ctrl+c`, lặp nếu cần, hoặc gõ `/exit`); `herdr agent read <name> --source visible --lines 6` tới khi thấy shell prompt.
+  2. `herdr agent start <name> --kind agy --pane <pane ID> --timeout 90000 -- --model <PRO_MODEL> --dangerously-skip-permissions --add-dir <TEAM>` (cùng tên, cùng pane, account giữ nguyên trong env pane).
+  3. `herdr pane rename <pane ID> "<name> (agy:<acct> - <PRO_MODEL>)"`, cập nhật Model ở bảng Panes.
+  4. Prompt nền "Đọc role card <TEAM>/roles/dev.md, plan đã duyệt <TEAM>/plans/<ID>.md, thực hiện brief <TEAM>/briefs/<ID>.md, ghi report <TEAM>/reports/<ID>.md". Không bật plan mode lại: plan đã duyệt nằm ở file.
+  - Đang fallback claude: bước 2 dùng `--kind claude -- --model sonnet …`, nhãn `claude:<acct>`.
 - **Trả sửa**: prompt nền nhận xét một dòng (dài → append vào brief rồi trỏ tới). Tối đa `MAX_PLAN_ROUNDS` vòng, quá → hỏi user.
 - Ghi mỗi lần duyệt / trả sửa vào `## Approvals` của `board.md` (brief, vòng, kết quả).
 
@@ -115,3 +121,26 @@ Không bao giờ tự chạy. Khi user bảo dọn, dùng giá trị thật từ
    ```
 3. `git worktree remove <wt>` cho từng worktree. Lệnh từ chối → báo user nguyên văn lỗi, KHÔNG thêm `--force`.
 4. Giữ nguyên các nhánh `feat/<slug>*` và thư mục `<TEAM>`. Xoá nhánh, merge vào `<BASE>`, push là việc của user hoặc cần user yêu cầu riêng.
+
+## 7. Quota & account
+
+Nhóm quota agy (hết theo nhóm, không theo model): `FLASH_MODEL` / `PRO_MODEL` → "Gemini Models"; `OPUS_MODEL` → "Claude and GPT models". `hag quota [name]` in % **còn lại** (weekly, 5h) kèm giờ reset; `hcc quota [name]` in % **đã dùng** (5h, 7d) kèm giờ reset. Danh sách account: `AGY_ACCOUNTS` / `CLAUDE_ACCOUNTS` trong config, `auto` = `hag list` / `hcc list`.
+
+### 7.1 Chọn account trước khi mở pane
+`hag quota` → lấy account đầu tiên (theo thứ tự `AGY_ACCOUNTS`) còn > 0% cả 5h lẫn weekly của nhóm cần → `herdr pane run "$P" 'eval "$(hag env <acct>)"'` rồi `agent start` (SKILL.md 0.4). Agent kế thừa env của shell pane.
+
+### 7.2 Hết quota giữa chừng
+Dấu hiệu: lệnh nền về `idle` / `blocked` mà file output thiếu `STATUS:`, màn hình báo quota / rate limit / resource exhausted.
+1. `herdr agent read <name> --source recent-unwrapped --lines 40` xác nhận.
+2. Thoát agent về shell prompt (như mục 4.4 task hard bước 1).
+3. `herdr pane run <pane ID> 'eval "$(hag env <acct kế còn quota>)"'`, `agent start` lại cùng tên, pane, model; đổi nhãn.
+4. Prompt nền "Đọc role card <TEAM>/roles/<role>.md, brief <TEAM>/briefs/<ID>.md[, plan đã duyệt <TEAM>/plans/<ID>.md], tiếp tục từ trạng thái worktree hiện tại, ghi output theo brief". Chưa có plan duyệt → bật plan mode trước (mục 4.1). Không reset worktree.
+
+### 7.3 Fallback claude
+Mọi account agy hết nhóm cần → `hcc quota`, chọn account < 100% cả 5h và 7d → `herdr pane run <pane ID> 'eval "$(hcc env <acct>)"'` → `herdr agent start <name> --kind claude --pane <pane ID> --timeout 90000 -- --model <opus|sonnet> --dangerously-skip-permissions --add-dir <TEAM>`, nhãn `<name> (claude:<acct> - <model>)`.
+- Model: plan task hard, defender → `opus`; còn lại → `sonnet`.
+- Plan mode của claude cũng bật/tắt bằng `shift+tab` (mục 4.1).
+
+Claude cũng hết → dừng giao việc mới, báo user kèm giờ reset sớm nhất (từ `hag quota` / `hcc quota`).
+
+Ghi account đang dùng vào cột Account của bảng Panes; mọi lần đổi account (lý do, từ → sang) vào `## Decisions` của `board.md`.

@@ -1,9 +1,9 @@
 ---
 name: howls-herdr
-description: Dùng khi người dùng muốn Claude làm PM điều phối một team agent qua Herdr để làm một tính năng — Claude ở pane gốc kiêm PM + BA tự viết spec và plan, mọi worker (dev, tester, reviewer) chạy agy bypass quyền (model theo độ khó: task dễ + tester dùng gemini flash, task vừa + reviewer dùng gemini pro, task khó opus lập plan rồi pro code; hết quota tự đổi account agy bằng hag, mọi account agy hết thì chuyển worker sang claude chọn account bằng hcc), dev chạy song song khi task độc lập, mỗi worker lập plan ở plan mode để PM duyệt rồi mới làm, PM không polling mà chờ theo sự kiện kèm timeout, review độc lập và test phức tạp chạy nền không chặn PM, 2 gate duyệt (spec + plan, nghiệm thu), kèm battle review tuỳ chọn trước gate plan. Kích hoạt khi người dùng nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "howls-herdr", "howls-herder", "giao cho team làm tính năng X". Yêu cầu HERDR_ENV=1 và skill herdr. Không dùng cho task một agent tự làm được, hay khi chỉ cần điều khiển pane lẻ (dùng skill herdr).
+description: Dùng khi người dùng muốn Claude làm PM điều phối một team agent qua Herdr để làm một tính năng — Claude ở pane gốc kiêm PM + BA tự viết spec và plan, mọi worker (dev, tester, reviewer) chạy agy bypass quyền (model theo độ khó: task dễ + tester dùng gemini flash, task vừa + reviewer dùng gemini pro, task khó opus lập plan rồi pro code; hết quota tự đổi account agy bằng hag, mọi account agy hết thì chuyển worker sang claude chọn account bằng hcc), dev chạy song song khi task độc lập, worker có ghi code lập plan ở plan mode để PM duyệt rồi mới làm, PM không polling mà chờ theo sự kiện kèm timeout, review độc lập và test phức tạp chạy nền không chặn PM, 2 gate duyệt (spec + plan, nghiệm thu), kèm battle review tuỳ chọn trước gate plan. Kích hoạt khi người dùng nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "howls-herdr", "howls-herder", "giao cho team làm tính năng X". Yêu cầu HERDR_ENV=1 và skill herdr. Không dùng cho task một agent tự làm được, hay khi chỉ cần điều khiển pane lẻ (dùng skill herdr).
 argument-hint: <mô tả tính năng cần làm>
 metadata:
-  version: "9.0.0"
+  version: "9.1.0"
 ---
 
 # Vai trò của bạn: PM kiêm BA
@@ -79,7 +79,7 @@ Trước khi đóng: `git -C <worktree của vai> status --short` sạch (còn t
 1. Chỉ dẫn dài → file brief trong `<TEAM>/briefs/`, prompt worker bằng MỘT câu ngắn trỏ tới file đó.
 2. Worker ghi kết quả vào file output trong brief, dòng cuối là một trong: `STATUS: PLAN_READY` | `STATUS: DONE` | `STATUS: BLOCKED — <lý do>` | `STATUS: NEED_INPUT — <câu hỏi>`. Trên màn hình chỉ trả lời một dòng: đường dẫn file.
 3. **Không polling.** Mọi lần giao việc chạy `herdr agent prompt … --wait --timeout <AGENT_TIMEOUT_MS>` bằng Bash `run_in_background: true`; harness gọi bạn khi worker dừng (plan xong, hỏi, bị chặn, xong) hoặc hết timeout. Giữa chừng không `agent read/get/wait`, không `sleep`. Hết timeout → mới chủ động kiểm (herdr-ops.md mục 2).
-4. Worker luôn plan trước: bạn chuyển worker sang plan mode, worker ghi plan ra `<TEAM>/plans/<ID>.md` với `STATUS: PLAN_READY`, bạn duyệt hoặc trả sửa rồi mới cho làm (herdr-ops.md mục 4).
+4. Brief có ghi code (`T-nn`, `B-nn`, `TEST-FULL`) luôn plan trước: bạn chuyển worker sang plan mode, worker ghi plan ≤ 30 dòng ra `<TEAM>/plans/<ID>.md` với `STATUS: PLAN_READY`, bạn duyệt hoặc trả sửa rồi mới cho làm (herdr-ops.md mục 4). Brief chỉ-đọc / không sửa code (`REVIEW-*`, `TEST-1`, retest, battle) thực hiện ngay, không plan mode.
 5. Không chờ việc phụ: review độc lập và test full chạy nền; bạn đi tiếp, xử lý kết quả khi thông báo về.
 6. Mọi đường dẫn trong brief/prompt là tuyệt đối. Biến shell không giữ giữa các lần gọi Bash: dùng giá trị literal, tra `<TEAM>/team.env`.
 7. `<TEAM>/board.md` là bộ nhớ của bạn: cập nhật sau mỗi sự kiện (mở/đóng pane, giao/nhận việc, tác vụ nền). Mất ngữ cảnh → đọc lại `board.md` + `team.env`.
@@ -174,11 +174,13 @@ herdr agent read <name> --source visible --lines 6
 - Mọi account agy hết quota → nhánh claude: `herdr pane run "$P" 'eval "$(hcc env <acct>)"'`, nhãn `<name> (claude:<acct> - <model>)`, `herdr agent start <name> --kind claude --pane "$P" --timeout 90000 -- --model <opus|sonnet> --dangerously-skip-permissions --add-dir <TEAM>` (map model: herdr-ops.md mục 7).
 - `$P` rỗng/`null` → dừng, báo user. `agent_not_ready` → herdr-ops.md mục 3.
 - Ghi pane ID, nhãn, model, account vào bảng Panes của `board.md`.
-- Giao việc lần đầu: đưa worker về plan mode (herdr-ops.md mục 4.1), rồi gộp onboard + brief trong một prompt chạy nền:
+- Giao việc lần đầu: brief cần plan → đưa worker về plan mode (herdr-ops.md mục 4.1), rồi gộp onboard + brief trong một prompt chạy nền:
 
 ```bash
 herdr agent prompt <name> "Đọc role card <TEAM>/roles/<role>.md, rồi lập plan cho brief <TEAM>/briefs/<ID>.md" --wait --timeout <AGENT_TIMEOUT_MS>
 ```
+
+  Brief thực hiện ngay (`REVIEW-*`, `TEST-1`): không bật plan mode, prompt "Đọc role card <TEAM>/roles/<role>.md, rồi thực hiện brief <TEAM>/briefs/<ID>.md".
 
 ## 4. Quy trình
 
@@ -202,16 +204,16 @@ Ngưỡng — đạt ít nhất 2 trong 4: ≥ 6 task hoặc ≥ 3 wave; đổi 
 
 ### Phase 2 — Build (dev song song)
 Với mỗi wave:
-1. Viết brief từng task (templates.md mục 2), bước "Chuẩn bị": `git merge feat/<slug>` trong worktree dev.
+1. Viết brief từng task (templates.md mục 2), bước "Chuẩn bị": `git merge feat/<slug>` trong worktree dev. Ghi "Điểm vào" (file:symbol bạn đã khảo sát ở Phase 1) để worker khỏi dò lại codebase.
 2. Gán task cho pane dev đang rảnh đúng model lập plan (easy → FLASH, medium → PRO, hard → OPUS), thiếu thì mở thêm (0.4) tới `MAX_PARALLEL_DEVS`. Mỗi task: plan mode → prompt lập plan (chạy nền).
 3. Thông báo về: đọc `<TEAM>/plans/<ID>.md` → duyệt / trả sửa theo herdr-ops.md mục 4. Duyệt → prompt thực hiện (chạy nền). Task hard: duyệt xong đổi pane sang `PRO_MODEL` rồi mới cho code (herdr-ops.md mục 4.4). `NEED_INPUT` → trả lời hoặc hỏi user; `BLOCKED` → xử lý.
 4. Report `DONE`: kiểm diff đúng phạm vi + test pass trong worktree dev (herdr-ops.md mục 4.5), rồi bạn merge `feat/<slug>-dev-N` vào `feat/<slug>` tại `<ROOT>`, chạy TEST_CMD. Conflict hoặc test đỏ → `git merge --abort`, brief sửa cho chính dev đó.
-5. INDEPENDENT_REVIEW = yes → giao `REVIEW-T-nn` cho `reviewer` (chạy nền, không chờ). Findings critical/major về sau → task `B-nn` (Phase 3b).
+5. INDEPENDENT_REVIEW = yes → giao `REVIEW-T-nn` cho `reviewer` (thực hiện ngay, chạy nền, không chờ). Findings critical/major về sau → task `B-nn` (Phase 3b).
 6. Hết wave → báo user 1–3 dòng; đóng pane hết việc.
 
 ### Phase 3 — Test (tester)
 1. Điều kiện: mọi task đã merge vào `feat/<slug>`. Mở `tester` (0.4).
-2. **basic**: brief `TEST-1` — merge `feat/<slug>` vào nhánh test, chạy TEST_CMD + LINT_CMD, smoke từng AC, viết `<TEAM>/test-report.md`, mỗi bug một file `<TEAM>/bugs/B-nn.md`. Bạn chờ (vẫn qua background) vì bước này ngắn.
+2. **basic**: brief `TEST-1` (thực hiện ngay, không plan mode) — merge `feat/<slug>` vào nhánh test, chạy TEST_CMD + LINT_CMD, smoke từng AC, viết `<TEAM>/test-report.md`, mỗi bug một file `<TEAM>/bugs/B-nn.md`. Bạn chờ (vẫn qua background) vì bước này ngắn.
 3. **full**: brief `TEST-FULL` — thêm test plan, test tự động mới, e2e, regression, commit test. Chạy nền; bạn đi tiếp Phase 4, xử lý bug khi report về.
 
 ### Phase 3b — Sửa lỗi

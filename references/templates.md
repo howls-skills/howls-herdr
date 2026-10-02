@@ -39,9 +39,10 @@ Mọi `<...>` thay bằng giá trị thật, đường dẫn tuyệt đối.
 # Brief <ID> → <agent>
 - Worktree / branch: <đường dẫn> / <branch>
 - Chuẩn bị: <vd: git merge feat/<slug> — cho dev/tester; "không có" nếu không cần>
-- Quy trình: plan mode → ghi plan <TEAM>/plans/<ID>.md, STATUS: PLAN_READY → chờ PM duyệt → thực hiện
+- Quy trình: plan mode → ghi plan <TEAM>/plans/<ID>.md (≤ 30 dòng), STATUS: PLAN_READY → chờ PM duyệt → thực hiện
 - Mục tiêu: <1–3 câu>
 - AC liên quan: <AC-…> (xem <TEAM>/spec.md)
+- Điểm vào: <file:symbol worker cần đọc trước — PM đã khảo sát>
 - Tài liệu: <TEAM>/spec.md, <TEAM>/design.md, <TEAM>/tasks.md, <file review/bug nếu có>
 - Được phép sửa: <danh sách file/thư mục>
 - Không được sửa: <...>
@@ -68,7 +69,7 @@ STATUS: PLAN_READY
 # Brief REVIEW-T-nn → reviewer
 - Worktree / branch: <ROOT> (chỉ đọc) / feat/<slug>
 - Chuẩn bị: không có
-- Quy trình: plan mode → ghi plan <TEAM>/plans/REVIEW-T-nn.md, STATUS: PLAN_READY → chờ PM duyệt → thực hiện
+- Quy trình: thực hiện ngay, không qua plan; không chạy test/lint/build (PM đã chạy)
 - Mục tiêu: review độc lập `git -C <ROOT> diff <merge-base>..<merge commit>` của T-nn theo spec, design, tasks.
 - Tài liệu: <TEAM>/spec.md, <TEAM>/design.md, <TEAM>/tasks.md, <TEAM>/reports/T-nn.md
 - Được phép sửa: chỉ <TEAM>/reviews/REVIEW-T-nn.md
@@ -83,7 +84,7 @@ STATUS: PLAN_READY
 # Brief TEST-1 → tester
 - Worktree / branch: <WT_TEST> / feat/<slug>-test
 - Chuẩn bị: git merge feat/<slug>
-- Quy trình: plan mode → ghi plan <TEAM>/plans/TEST-1.md, STATUS: PLAN_READY → chờ PM duyệt → thực hiện
+- Quy trình: thực hiện ngay, không qua plan
 - Mục tiêu: chạy TEST_CMD + LINT_CMD, smoke từng AC.
 - Tài liệu: <TEAM>/spec.md, <TEAM>/config.md
 - Được phép sửa: <TEAM>/test-report.md, <TEAM>/bugs/
@@ -92,7 +93,7 @@ STATUS: PLAN_READY
 - Output: <TEAM>/test-report.md — dòng cuối là STATUS
 ```
 
-`TEST-FULL` khác: Mục tiêu thêm test plan, test tự động mới, e2e, regression; Được phép sửa thêm file test, fixture, test data (commit trên `feat/<slug>-test`); Output `<TEAM>/test-report.md` như trên.
+`TEST-FULL` khác: Quy trình plan mode → ghi plan <TEAM>/plans/TEST-FULL.md → chờ PM duyệt → thực hiện; Mục tiêu thêm test plan, test tự động mới, e2e, regression; Được phép sửa thêm file test, fixture, test data (commit trên `feat/<slug>-test`); Output `<TEAM>/test-report.md` như trên.
 
 ### 2.4 Bug — `<TEAM>/bugs/B-nn.md` (tester / PM viết)
 

@@ -2,6 +2,19 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [9.1.0] - 2026-10-02
+
+### Changed
+
+- Chỉ brief có ghi code (`T-nn`, `B-nn`, `TEST-FULL`) qua plan mode; `REVIEW-*`, `TEST-1`, retest thực hiện ngay — bỏ một vòng plan + chờ PM duyệt cho việc chỉ-đọc.
+- Plan của worker tối đa 30 dòng theo mẫu in sẵn trong role card, ghi thẳng vào `plans/<ID>.md` (không tạo implementation plan riêng); plan mode không chạy test/build/lint.
+- Reviewer không chạy lại TEST_CMD / LINT_CMD / build (PM đã chạy sau merge), chỉ đọc diff và file liên quan.
+- Brief thêm mục "Điểm vào" (file:symbol PM đã khảo sát) để worker khỏi dò lại codebase.
+
+### Fixed
+
+- Worker agy đọc cả skill `howls-herdr` của PM (SKILL.md, references) và plan/report của worker khác hay team khác: role card cấm đọc `.agents/`, `.claude/`, `.gemini/`, giới hạn file trong `.team`, bỏ chữ "Herdr" khỏi role card để agy không tự kích hoạt skill.
+
 ## [9.0.0] - 2026-10-01
 
 ### Changed

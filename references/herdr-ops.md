@@ -52,7 +52,7 @@ Khi lệnh nền thoát, xem exit code + output:
 
 ## 4. Plan mode của worker agy
 
-Worker start bypass (`--dangerously-skip-permissions`). Mỗi brief (trừ lượt battle) đi qua: plan mode → plan ra file → bạn duyệt → thoát plan mode → làm.
+Worker start bypass (`--dangerously-skip-permissions`). Mỗi brief có ghi code (`T-nn`, `B-nn`, `TEST-FULL`) đi qua: plan mode → plan ra file → bạn duyệt → thoát plan mode → làm. Brief chỉ-đọc (`REVIEW-*`, `TEST-1`, retest, battle) thực hiện ngay, không bật plan mode.
 
 **Spike**: hành vi plan mode của agy khi chạy `--dangerously-skip-permissions` (dòng trạng thái hiển thị gì, agy có dừng sau khi ghi plan không) phải kiểm thật ở lần chạy đầu. Ghi quan sát vào `## Decisions` của `board.md`.
 

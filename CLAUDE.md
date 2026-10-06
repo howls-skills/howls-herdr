@@ -1,6 +1,6 @@
 # howls-herdr
 
-Package skill độc lập; marketplace `howls-skills` ở repo riêng: https://scm.howlpendragon.io.vn/howls-skills/howls-skills.git.
+Plugin `howls-herdr` (repo + thư mục giữ tên này) chứa một skill tên `pm-herdr` (`SKILL.md` ở gốc, `name: pm-herdr`); marketplace `howls-skills` ở repo riêng: https://scm.howlpendragon.io.vn/howls-skills/howls-skills.git.
 
 ## Nguồn version
 
@@ -15,3 +15,9 @@ Package skill độc lập; marketplace `howls-skills` ở repo riêng: https://
 - Mục changelog: `## [x.y.z] - YYYY-MM-DD` (ngày hôm nay, ISO), nhóm `### Added / Changed / Fixed / Removed`, mỗi dòng nói việc gì thay đổi cho người dùng.
 - Sau khi commit: `git tag v<version>`.
 - Commit message theo Conventional Commits, tiếng Việt.
+
+## Quy ước
+
+- Tên skill theo hiến pháp của `pm-evolve` (howls-pm): `<vai>-<chức năng>`; skill này là `pm-herdr`, plugin/repo vẫn là `howls-herdr`. Giữ "howls-herdr" trong câu kích hoạt.
+- Skill các vai được tham chiếu theo tên mới: `ba-srs`, `ba-design`, `dev-codemap`, `dev-implement`, `dev-bugfix`, `dev-review`, `dev-docs`, `tester-testcase`, `tester-run`, `tester-evidence`, `tester-report`, `devops-pipeline`, `devops-deploy`, `devops-release`, `devops-monitor`, `pm-orchestrate`.
+- Không ghi cứng tên model: chọn từ `agy models` theo số version.

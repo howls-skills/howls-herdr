@@ -47,12 +47,12 @@ Khi lệnh nền thoát, xem exit code + output:
 - `agent_not_ready` khi `agent start` (thường là hộp thoại trust thư mục): `herdr agent read <name> --source recent-unwrapped --lines 40`, xử lý theo mục 5, rồi `herdr agent wait <name> --until idle --timeout 60000`.
 - Trạng thái `unknown`: đọc màn hình để tự đánh giá.
 - Herdr có thể báo `idle` khi agy hiện một kiểu hộp thoại nó chưa nhận diện. Idle mà thiếu file output → đọc màn hình.
-- Agent chết hoặc biến mất khỏi `herdr agent list`: đưa pane về shell prompt, `herdr agent start` lại cùng tên và pane với đúng `--kind` (agy | claude), account (env của pane còn giữ; pane mới thì `eval` lại theo mục 7) và flag `--model <model đang ghi ở bảng Panes> --dangerously-skip-permissions --add-dir <TEAM>` (pane đã mất → mở pane mới theo SKILL.md mục 0.4, đặt lại nhãn, cập nhật bảng Panes). Gửi lại role card + brief hiện tại, ghi chú trên board (agent mới không nhớ ngữ cảnh cũ).
-- agy không đọc được file trong `<TEAM>`: cách chính là `--add-dir <TEAM>` lúc start (kiểm lại flag). Vẫn lỗi → copy file cần thiết (role card, `config.md`, brief, spec…) vào `<worktree>/.team/<slug>/` (đã exclude khỏi git), dùng đường dẫn đó trong brief; bạn đọc output ở đó bằng đường dẫn tuyệt đối.
+- Agent chết hoặc biến mất khỏi `herdr agent list`: đưa pane về shell prompt, `herdr agent start` lại cùng tên và pane với đúng `--kind` (agy | claude), account (env của pane còn giữ; pane mới thì `eval` lại theo mục 7) và flag `--model <model đang ghi ở bảng Panes> --dangerously-skip-permissions --add-dir <ROOT>/.howl` (pane đã mất → mở pane mới theo SKILL.md mục 0.4, đặt lại nhãn, cập nhật bảng Panes). Gửi lại role card + brief hiện tại, ghi chú trên board (agent mới không nhớ ngữ cảnh cũ).
+- agy không đọc được file trong `<ROOT>/.howl`: cách chính là `--add-dir <ROOT>/.howl` lúc start (kiểm lại flag). Vẫn lỗi → copy file cần thiết (role card, `config.md`, brief, SRS, design, plan, `suite/`…) vào `<worktree>/.howl/herdr/<slug>/` (exclude khỏi git như `<TEAM>`), dùng đường dẫn đó trong brief; bạn đọc output ở đó bằng đường dẫn tuyệt đối.
 
 ## 4. Plan mode của worker agy
 
-Worker start bypass (`--dangerously-skip-permissions`). Mỗi brief có ghi code (`T-nn`, `B-nn`, `TEST-FULL`) đi qua: plan mode → plan ra file → bạn duyệt → thoát plan mode → làm. Brief chỉ-đọc (`REVIEW-*`, `TEST-1`, retest, battle) thực hiện ngay, không bật plan mode.
+Worker start bypass (`--dangerously-skip-permissions`). Mỗi brief có ghi code (`T-nn`, `FIX-NN`, `OPS-PIPE`, brief sửa finding) đi qua: plan mode → plan ra file → bạn duyệt → thoát plan mode → làm. Brief còn lại (`REVIEW-*`, `TC-*`, `RUN-*`, `RETEST-*`, `REPORT`, `OPS-ENV`, `OPS-DEPLOY-*`, battle) thực hiện ngay, không bật plan mode.
 
 **Spike**: hành vi plan mode của agy khi chạy `--dangerously-skip-permissions` (dòng trạng thái hiển thị gì, agy có dừng sau khi ghi plan không) phải kiểm thật ở lần chạy đầu. Ghi quan sát vào `## Decisions` của `board.md`.
 
@@ -60,15 +60,15 @@ Worker start bypass (`--dangerously-skip-permissions`). Mỗi brief có ghi code
 Trước mỗi brief: `herdr agent send-keys <name> shift+tab`, rồi `herdr agent read <name> --source visible --lines 6`; lặp tới khi dòng trạng thái báo plan mode (tối đa 4 lần). Không được → đóng pane, mở pane mới (SKILL.md 0.4); vẫn không được → báo user. Không giao brief cho worker chưa ở plan mode.
 
 ### 4.2 Lập plan
-Prompt nền "… lập plan cho brief <TEAM>/briefs/<ID>.md". Worker ghi plan vào `<TEAM>/plans/<ID>.md` (mẫu templates.md mục 2), dòng cuối `STATUS: PLAN_READY`, rồi dừng.
+Prompt nền "… lập plan cho brief <TEAM>/briefs/<ID>.md". Worker ghi plan vào file plan của brief (`T-nn`: `<ROOT>/.howl/dev/plans/<ID>.md`; còn lại `<TEAM>/plans/<ID>.md`; mẫu trong role card `common.md`), dòng cuối `STATUS: PLAN_READY`, rồi dừng.
 - Gate dựa trên file, không dựa trên hộp thoại: bypass có thể tự duyệt UI plan của agy.
 - agy vẫn hiện hộp thoại duyệt plan → đọc màn hình rồi xử lý theo phương án thấy được; không đoán phím.
 
 ### 4.3 Tiêu chí duyệt (đủ cả bốn)
 - Chỉ đụng file brief cho phép.
 - Không thêm dependency, không đổi schema / public API ngoài design.
-- Phủ Definition of Done.
-- Có bước chạy TEST_CMD (nếu brief yêu cầu).
+- Phủ Definition of Done và các dòng SRS / batch của brief; logic mới có test viết trước và gate C1 (`dev-implement`), bug có unit test hồi quy (`dev-bugfix`).
+- Không đổi quyết định của SRS / design / task plan đã duyệt (đổi → trả về pm-orchestrate, SKILL.md § Hợp đồng pm-orchestrate).
 
 Plan đụng danh sách "PHẢI hỏi user" ở mục 5 → hỏi user.
 
@@ -76,12 +76,12 @@ Plan đụng danh sách "PHẢI hỏi user" ở mục 5 → hỏi user.
 - **Duyệt**: `send-keys <name> shift+tab` tới khi dòng trạng thái không còn plan (đọc `--source visible --lines 6` sau mỗi lần), rồi prompt nền "Plan duyệt. Thực hiện brief <TEAM>/briefs/<ID>.md, ghi report <TEAM>/reports/<ID>.md".
 - **Duyệt task hard** (plan bằng `OPUS_MODEL`, code bằng `PRO_MODEL`):
   1. Thoát agent (`herdr agent send-keys <name> ctrl+c`, lặp nếu cần, hoặc gõ `/exit`); `herdr agent read <name> --source visible --lines 6` tới khi thấy shell prompt.
-  2. `herdr agent start <name> --kind agy --pane <pane ID> --timeout 90000 -- --model <PRO_MODEL> --dangerously-skip-permissions --add-dir <TEAM>` (cùng tên, cùng pane, account giữ nguyên trong env pane).
+  2. `herdr agent start <name> --kind agy --pane <pane ID> --timeout 90000 -- --model <PRO_MODEL> --dangerously-skip-permissions --add-dir <ROOT>/.howl` (cùng tên, cùng pane, account giữ nguyên trong env pane).
   3. `herdr pane rename <pane ID> "<name> (agy:<acct> - <PRO_MODEL>)"`, cập nhật Model ở bảng Panes.
-  4. Prompt nền "Đọc role card <TEAM>/roles/dev.md, plan đã duyệt <TEAM>/plans/<ID>.md, thực hiện brief <TEAM>/briefs/<ID>.md, ghi report <TEAM>/reports/<ID>.md". Không bật plan mode lại: plan đã duyệt nằm ở file.
+  4. Prompt nền "Đọc role card <TEAM>/roles/dev.md, plan đã duyệt <file plan của brief>, thực hiện brief <TEAM>/briefs/<ID>.md, ghi report <TEAM>/reports/<ID>.md". Không bật plan mode lại: plan đã duyệt nằm ở file.
   - Đang fallback claude: bước 2 dùng `--kind claude -- --model sonnet …`, nhãn `claude:<acct>`.
 - **Trả sửa**: prompt nền nhận xét một dòng (dài → append vào brief rồi trỏ tới). Tối đa `MAX_PLAN_ROUNDS` vòng, quá → hỏi user.
-- Ghi mỗi lần duyệt / trả sửa vào `## Approvals` của `board.md` (brief, vòng, kết quả).
+- Ghi mỗi lần duyệt / trả sửa vào `## Approvals` của `board.md` (brief, vòng, kết quả). Quá `MAX_PLAN_ROUNDS` mà tự quyết thay user → thêm `Ruling:` vào ledger pm-orchestrate.
 
 ### 4.5 Sau DONE
 - `git -C <wt> status --short` và `git -C <wt> diff --stat feat/<slug>...HEAD` chỉ chứa file brief cho phép; không lockfile / dependency mới.
@@ -94,13 +94,14 @@ Không có hộp thoại nào chặn một lệnh sai trước khi nó chạy: g
 Skill `herdr` mặc định yêu cầu hỏi user trước khi trả lời mọi hộp thoại của agent khác. Danh sách "ĐƯỢC tự duyệt" dưới đây là uỷ quyền tường minh của user cho vai PM, chỉ ghi đè mặc định đó trong đúng phạm vi liệt kê.
 
 Bạn ĐƯỢC tự duyệt:
-- Trust thư mục `<ROOT>`, `<REPO>--dev-N`, `<WT_TEST>` (và `<TEAM>` qua `--add-dir`).
+- Trust thư mục `<ROOT>`, `<ROOT>/.howl`, `<REPO>--dev-k`, `<REPO>--devops` (và `<ROOT>/.howl` qua `--add-dir`).
+- Deploy lên môi trường **test** và gọi app test (Playwright / HTTP) khi Gate 1 bật DevOps / Tester, đúng `envs.test` của `.howl/config.yaml`.
 - Plan của worker đạt đủ tiêu chí mục 4.3.
 - Hộp thoại quyền hiếm gặp phát sinh (agy bypass thường không hỏi): đọc/tìm file trong dự án; tạo/sửa file trong phạm vi brief và trong `<TEAM>`; chạy test, lint, typecheck, build, formatter; `git status/diff/log/add/commit`; `git merge` giữa các nhánh `feat/<slug>*`; cài dependency đúng lockfile hiện có mà không sửa lockfile (vd `npm ci`, `pnpm install --frozen-lockfile`).
 
 Bạn PHẢI hỏi user trước khi duyệt:
 - Thêm, xoá, nâng cấp dependency; sửa lockfile.
-- Lệnh gọi mạng ngoài việc cài dependency (curl, deploy, gọi API thật).
+- Lệnh gọi mạng ngoài việc cài dependency và môi trường test (curl, deploy prod, gọi API thật).
 - Xoá hàng loạt (`rm -rf` ...), sửa file ngoài dự án và các worktree của team.
 - Đụng secrets, `.env`, credentials; DB hoặc migration trên môi trường thật.
 - `git push`, `reset --hard`, `rebase`, force, xoá nhánh; sửa CI hoặc hạ tầng.
@@ -114,13 +115,13 @@ Ghi mọi quyết định duyệt vào `## Approvals` của `board.md`.
 
 Không bao giờ tự chạy. Khi user bảo dọn, dùng giá trị thật từ `<TEAM>/team.env` và `board.md`:
 
-1. `git -C <wt> status --short` cho từng `<REPO>--dev-N` và `<WT_TEST>`. Còn thay đổi chưa commit → báo user, không dọn worktree đó.
+1. `git -C <wt> status --short` cho từng `<REPO>--dev-k` và `<REPO>--devops`. Còn thay đổi chưa commit → báo user, không dọn worktree đó.
 2. Pane còn ghi `open` trong bảng Panes → đóng đúng các pane đó, không đụng pane khác (đóng pane là kết thúc agent bên trong):
    ```bash
    herdr pane close <pane ID>
    ```
 3. `git worktree remove <wt>` cho từng worktree. Lệnh từ chối → báo user nguyên văn lỗi, KHÔNG thêm `--force`.
-4. Giữ nguyên các nhánh `feat/<slug>*` và thư mục `<TEAM>`. Xoá nhánh, merge vào `<BASE>`, push là việc của user hoặc cần user yêu cầu riêng.
+4. Giữ nguyên các nhánh `feat/<slug>*` và thư mục `<TEAM>` (`.howl/herdr/<slug>/`). Xoá nhánh, merge vào `<BASE>`, push là việc của user hoặc cần user yêu cầu riêng.
 
 ## 7. Quota & account
 
@@ -134,10 +135,10 @@ Dấu hiệu: lệnh nền về `idle` / `blocked` mà file output thiếu `STAT
 1. `herdr agent read <name> --source recent-unwrapped --lines 40` xác nhận.
 2. Thoát agent về shell prompt (như mục 4.4 task hard bước 1).
 3. `herdr pane run <pane ID> 'eval "$(hag env <acct kế còn quota>)"'`, `agent start` lại cùng tên, pane, model; đổi nhãn.
-4. Prompt nền "Đọc role card <TEAM>/roles/<role>.md, brief <TEAM>/briefs/<ID>.md[, plan đã duyệt <TEAM>/plans/<ID>.md], tiếp tục từ trạng thái worktree hiện tại, ghi output theo brief". Chưa có plan duyệt → bật plan mode trước (mục 4.1). Không reset worktree.
+4. Prompt nền "Đọc role card <TEAM>/roles/<role>.md, brief <TEAM>/briefs/<ID>.md[, plan đã duyệt <file plan của brief>], tiếp tục từ trạng thái worktree hiện tại, ghi output theo brief". Chưa có plan duyệt → bật plan mode trước (mục 4.1). Không reset worktree.
 
 ### 7.3 Fallback claude
-Mọi account agy hết nhóm cần → `hcc quota`, chọn account < 100% cả 5h và 7d → `herdr pane run <pane ID> 'eval "$(hcc env <acct>)"'` → `herdr agent start <name> --kind claude --pane <pane ID> --timeout 90000 -- --model <opus|sonnet> --dangerously-skip-permissions --add-dir <TEAM>`, nhãn `<name> (claude:<acct> - <model>)`.
+Mọi account agy hết nhóm cần → `hcc quota`, chọn account < 100% cả 5h và 7d → `herdr pane run <pane ID> 'eval "$(hcc env <acct>)"'` → `herdr agent start <name> --kind claude --pane <pane ID> --timeout 90000 -- --model <opus|sonnet> --dangerously-skip-permissions --add-dir <ROOT>/.howl`, nhãn `<name> (claude:<acct> - <model>)`.
 - Model: plan task hard, defender → `opus`; còn lại → `sonnet`.
 - Plan mode của claude cũng bật/tắt bằng `shift+tab` (mục 4.1).
 

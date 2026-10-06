@@ -2,6 +2,40 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [10.0.0] - 2026-10-07
+
+### Changed
+
+- **BREAKING:** đổi tên skill `howls-herdr` → `pm-herdr` (plugin, repo và câu kích hoạt "howls-herdr" giữ nguyên). Bảng đổi tên skill được tham chiếu:
+
+  | Cũ | Mới |
+  |---|---|
+  | `howls-herdr` (skill) | `pm-herdr` |
+  | `pm-hub`, `pm-study` | `pm-orchestrate`, `pm-case-study` |
+  | `ba-spec`, `dev-architecture` | `ba-srs`, `ba-design` |
+  | `ba-test-cases`, `srs-checklist` | `tester-testcase` |
+  | `dev-learn`, `dev-tdd`, `dev-debug`, `dev-verify` | `dev-codemap`, `dev-implement`, `dev-bugfix`, `dev-review` |
+  | `run-checklist`, `bug-screenshot`, `test-report` | `tester-run`, `tester-evidence`, `tester-report` |
+
+- **BREAKING:** pm-herdr thành kênh thực thi của `pm-orchestrate` trong bộ howls-team 5 vai: SRS + design từ `ba-srs` / `ba-design` (`.howl/ba/srs`, `.howl/ba/design`), task plan + ledger + Gate 1 / Gate 2 từ `pm-orchestrate`; PM không viết SRS, design, code, test, deploy. Hai cửa vào: pm-orchestrate giao (dòng `executor: pm-herdr` trong khối `## Team` của task plan, duyệt ở Gate 1) hoặc gọi trực tiếp (chạy bước 0–2 của pm-orchestrate trước). Hợp đồng chỉ nằm ở SKILL.md mục "Hợp đồng pm-orchestrate"; pm-herdr làm bước 3–4, ghi ledger (task, `## Features`, `## Batches`) và trả khối `### Return — herdr <slug>`.
+- **BREAKING:** team mới: `dev-k` (worktree riêng, `dev-implement` mode `deferred` mặc định + gate C1 ≥ 90% trên file đã sửa, `dev-bugfix`), `reviewer` (dev khác, `dev-review`), `tester-k` theo module (blackbox, cwd `.howl`, chỉ đọc `.howl`, không đọc source; `tester-testcase`, `tester-run`, `tester-evidence`, `tester-report`), `devops` (worktree `<repo>--devops`; `devops-pipeline`, `devops-deploy`, `devops-monitor`, chỉ môi trường test). Bỏ worktree test và các brief `TEST-1` / `TEST-FULL` / `TEST-CHECKLIST` / `B-nn`.
+- **BREAKING:** dev, tester, devops chạy song song; PM chuyển batch theo sự kiện: tester ghi batch bug `.howl/tester/batches/bug-NN.md` (PM cấp số) → PM kiểm → dev sở hữu module `dev-bugfix batch bug-NN` → batch fix `.howl/dev/fixes/fix-NN.md` (`answers: bug-NN`) → PM merge + deploy test → tester `retest`. Dev xong task thì giữ pane idle chờ batch, không nhận scope mới. Định dạng batch theo `handoff.md` của pm-orchestrate.
+- **BREAKING:** model dev / tester / devops lấy Gemini mới nhất theo số version trong `agy models` (Gemini 4 có thì tự được chọn), không ghi cứng tên; giữ tầng độ khó (dễ flash, vừa pro, khó opus lập plan rồi pro code), tester flash, reviewer + devops pro, xoay account `hag` và fallback `claude` qua `hcc`. Tier lấy từ cột `Tier` của task plan. Bỏ cấu hình `TEST_LEVEL` (mức tester `happy|normal|carefully` từ Gate 1), thêm `MAX_PARALLEL_TESTERS`.
+- **BREAKING:** mọi file của team ở `.howl/herdr/<slug>/` (exclude khỏi git); worker start với `--add-dir <ROOT>/.howl`.
+- Review độc lập luôn bật; finding `block | should | nit` phân loại `patch | defer | reject | intent_gap | bad_spec` theo pm-orchestrate, vòng sửa theo fix-loop breaker (≤ 5 vòng).
+- Battle review chạy sau Gate 1, tester công kích plan chỉ từ SRS / design / task plan; `REWORK` → về pm-orchestrate.
+
+### Added
+
+- Phase 0 chép SKILL.md các skill của vai (howls-ba / dev / tester / devops) và skill dự án `.claude/skills/<vai>-*` (override `<core>-x-*`, custom `<vai>-x-*`) vào `.howl/herdr/<slug>/suite/`; role card bảo worker đọc override trước.
+- Role card `devops`; dòng nạp override của dự án (`.claude/skills/pm-herdr-x-*`).
+- Pane `app (local)` chạy app khi DevOps tắt để tester có app chạy blackbox.
+- Dự phòng khi chưa cài `pm-orchestrate`: SRS tối thiểu bởi subagent vai BA, task plan ở `<TEAM>/plan.md`, Gate 1 là một câu hỏi, tiến độ ở bảng Tasks của `board.md`.
+
+### Removed
+
+- Mẫu spec, tasks, bug `B-nn`, các brief REVIEW/TEST/battle viết đầy đủ và `summary.md` trong `references/templates.md` (thay bằng một mẫu brief chung + bảng ID theo vai).
+
 ## [9.1.0] - 2026-10-02
 
 ### Changed

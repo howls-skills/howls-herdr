@@ -104,24 +104,26 @@ Bạn PHẢI hỏi user trước khi duyệt:
 - Lệnh gọi mạng ngoài việc cài dependency và môi trường test (curl, deploy prod, gọi API thật).
 - Xoá hàng loạt (`rm -rf` ...), sửa file ngoài dự án và các worktree của team.
 - Đụng secrets, `.env`, credentials; DB hoặc migration trên môi trường thật.
-- `git push`, `reset --hard`, `rebase`, force, xoá nhánh; sửa CI hoặc hạ tầng.
+- `git push`, `reset --hard`, `rebase`, force, xoá nhánh (trừ `branch -d` nhánh phụ khi dọn mục 6); sửa CI hoặc hạ tầng.
 - Bất cứ điều gì bạn không chắc. Khi nghi ngờ: để nguyên trạng thái blocked và hỏi user.
 
 Worker bypass không hỏi quyền: danh sách "PHẢI hỏi user" được giữ bằng role card (worker dừng với `STATUS: NEED_INPUT`), brief và bước kiểm diff mục 4.5.
 
 Ghi mọi quyết định duyệt vào `## Approvals` của `board.md`.
 
-## 6. Dọn dẹp — CHỈ khi user yêu cầu
+## 6. Dọn dẹp — cuối Phase 4 (tự động)
 
-Không bao giờ tự chạy. Khi user bảo dọn, dùng giá trị thật từ `<TEAM>/team.env` và `board.md`:
+Chạy sau khi Phase 4 bước 2 merge xanh (merge lỗi → không dọn). Dùng giá trị thật từ `<TEAM>/team.env` và `board.md`:
 
-1. `git -C <wt> status --short` cho từng `<REPO>--dev-k` và `<REPO>--devops`. Còn thay đổi chưa commit → báo user, không dọn worktree đó.
-2. Pane còn ghi `open` trong bảng Panes → đóng đúng các pane đó, không đụng pane khác (đóng pane là kết thúc agent bên trong):
+1. `git -C <wt> status --short` cho từng `<REPO>--dev-k` và `<REPO>--devops`. Còn thay đổi chưa commit → báo user, bỏ qua worktree đó.
+2. Pane còn ghi `open` trong bảng Panes → đóng đúng các pane đó, không đụng pane khác (đóng pane là kết thúc agent bên trong), đánh `closed` ở bảng Panes:
    ```bash
    herdr pane close <pane ID>
    ```
 3. `git worktree remove <wt>` cho từng worktree. Lệnh từ chối → báo user nguyên văn lỗi, KHÔNG thêm `--force`.
-4. Giữ nguyên các nhánh `feat/<slug>*` và thư mục `<TEAM>` (`.howl/herdr/<slug>/`). Xoá nhánh, merge vào `<BASE>`, push là việc của user hoặc cần user yêu cầu riêng.
+4. `git -C <ROOT> branch -d <nhánh>` cho từng `feat/<slug>-dev-k` / `feat/<slug>-devops` có worktree đã gỡ. Chỉ `-d`, không `-D`; nhánh chưa merge → giữ, báo user.
+5. Giữ `feat/<slug>` và thư mục `<TEAM>` (`.howl/herdr/<slug>/`). Merge vào `<BASE>`, push vẫn là việc của user.
+6. Ghi vào `## Decisions` của `board.md`: `worktree: removed n / kept n (lý do)`, nhánh phụ đã xoá / giữ; dùng đúng dòng này cho mục **herdr** của khối Return.
 
 ## 7. Quota & account
 

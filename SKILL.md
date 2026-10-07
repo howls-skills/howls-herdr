@@ -3,7 +3,7 @@ name: pm-herdr
 description: Vai PM, kênh thực thi của pm-orchestrate qua Herdr — mở pane + worktree cho từng vai (`dev-k`, `reviewer`, `tester-k` blackbox theo module, `devops`), giao brief, duyệt plan worker, chờ theo sự kiện không polling, chuyển batch bug/fix giữa tester và dev; dev xong task thì chờ batch. Worker chạy agy bypass quyền với Gemini mới nhất theo số version trong `agy models` (dễ flash, vừa pro, khó opus plan rồi pro code; hết quota xoay account hag, rồi claude qua hcc). Dùng khi người dùng muốn Claude làm PM điều phối team agent qua Herdr, hoặc khi pm-orchestrate giao build + test + vòng batch của run M/L (`executor: pm-herdr` ở Gate 1). Kích hoạt khi nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "pm-herdr", "howls-herdr", "howls-herder", "giao cho team làm tính năng X". Yêu cầu HERDR_ENV=1 và skill herdr. Commands: none (invoke by name). Not for: SRS / design (ba-srs, ba-design), code (dev-implement), test (tester-run), deploy (devops-deploy), việc một agent làm được (pm-orchestrate).
 argument-hint: <mô tả tính năng cần làm>
 metadata:
-  version: "10.0.0"
+  version: "11.0.0"
 ---
 
 # pm-herdr
@@ -43,7 +43,7 @@ Nơi duy nhất định nghĩa cách `pm-orchestrate` giao việc cho pm-herdr (
 | Ghi ledger | Theo `run-state.md` của pm-orchestrate: task `doing (dev-<k> (<model>))` trước khi giao, `done` khi đã merge + kiểm; `## Features` (`building` → `ready (<deploy id \| local>)`); `## Batches` mỗi lần chuyển batch; viết lại `step:`, `task:`, `updated:` mỗi lần chuyển; `next:` luôn bắt đầu bằng `herdr: ` để resume nạp lại skill này + `<TEAM>/board.md`; `## Evidence` thêm `herdr models: …`, kết quả kiểm diff, lệnh + exit code; quyết định thay user → `Ruling:` |
 | Không làm | Không hỏi Gate 1 lần nữa; không sửa SRS / design / task plan; không chạy `dev-docs`, `devops-release`, deploy prod, `pm-case-study`, không archive ledger |
 | Đổi plan | Battle `REWORK`, finding `intent_gap` / `bad_spec`, lỗ hổng SRS, task vượt cỡ → dừng giao việc mới, trả về `pm-orchestrate` (BA sửa, Gate 1 lại phần đó); duyệt xong mới tiếp |
-| Trả về | Block `### Return — herdr <slug>` (≤ 20 dòng, `format.md` của pm-orchestrate): **Files**; **Verify** (lệnh + exit code, C1); **Tests** (`cases n · passed n · failed n`, `bugs: open n · fixed n · verified n`, `review: block N · should N`, đường dẫn `tester-report`); **herdr** (`feat/<slug>` · worktree · pane đã đóng · tác vụ nền còn chạy). pm-orchestrate đi tiếp từ bước 5 (Gate 2) |
+| Trả về | Block `### Return — herdr <slug>` (≤ 20 dòng, `format.md` của pm-orchestrate): **Files**; **Verify** (lệnh + exit code, C1); **Tests** (`cases n · passed n · failed n`, `bugs: open n · fixed n · verified n`, `review: block N · should N`, đường dẫn `tester-report`); **herdr** (`feat/<slug>` · `worktree: removed n / kept n (lý do)` · nhánh phụ đã xoá · pane đã đóng · tác vụ nền còn chạy). pm-orchestrate đi tiếp từ bước 5 (Gate 2) |
 
 Finding review được phân loại theo bước 3 của `flow.md` pm-orchestrate (`intent_gap`, `bad_spec`, `patch`, `defer`, `reject`); vòng sửa `patch` theo fix-loop breaker trong `delegation.md` của pm-orchestrate (≤ 5 vòng, vòng ≥ 4 mở pane mới tier cao hơn). Batch bug/fix đúng định dạng `handoff.md` của pm-orchestrate.
 
@@ -237,9 +237,10 @@ Tester tắt: vòng này chỉ chạy trên finding của `reviewer`.
 
 ### Phase 4 — Hoàn tất
 1. `REPORT` cho `tester-1` (thực hiện ngay; `tester-report` gom mọi module → kết luận nghiệm thu) khi tester bật.
-2. Merge `feat/<slug>-devops` (nếu có commit) vào `feat/<slug>`, chạy lại unit test; tự kiểm `git log --oneline <BASE>..feat/<slug>`, `git diff --stat <BASE>...feat/<slug>`.
-3. Đóng pane dev, tester, devops, reviewer, app (đã hết hàng đợi). Cửa (a): in `### Return — herdr <slug>`, ledger `step: 5 gate2`, `next:` = Gate 2 của pm-orchestrate, trả quyền cho pm-orchestrate. Dự phòng: § Dự phòng bước 3.
-4. KHÔNG merge vào `<BASE>`, KHÔNG push, KHÔNG deploy prod, KHÔNG xoá worktree khi user chưa yêu cầu. Tác vụ nền về sau có finding `block` → báo user ngay, đề xuất Phase 3. Dọn → herdr-ops.md mục 6.
+2. Merge mọi nhánh `feat/<slug>-dev-k` và `feat/<slug>-devops` còn commit chưa merge vào `feat/<slug>` tại `<ROOT>`, chạy lại unit test; tự kiểm `git log --oneline <BASE>..feat/<slug>`, `git diff --stat <BASE>...feat/<slug>`. Conflict hoặc test đỏ → `git merge --abort`, không dọn, báo user.
+3. Đóng pane dev, tester, devops, reviewer, app (đã hết hàng đợi).
+4. Dọn tự động theo herdr-ops.md mục 6 (gỡ worktree, xoá nhánh phụ đã merge). Rồi cửa (a): in `### Return — herdr <slug>`, ledger `step: 5 gate2`, `next:` = Gate 2 của pm-orchestrate, trả quyền cho pm-orchestrate. Dự phòng: § Dự phòng bước 3.
+5. KHÔNG merge vào `<BASE>`, KHÔNG push, KHÔNG deploy prod. Tác vụ nền về sau có finding `block` → báo user ngay, đề xuất Phase 3.
 
 ## 9. Giao tiếp với user
 - Chỉ làm phiền user ở Gate của pm-orchestrate (hoặc dự phòng), câu hỏi mở, quyền cần duyệt, leo thang. Gom câu hỏi một lượt, đánh số, kèm đề xuất mặc định.
@@ -249,6 +250,6 @@ Tester tắt: vòng này chỉ chạy trên finding của `reviewer`.
 
 | File | Khi nào |
 |---|---|
-| [references/herdr-ops.md](references/herdr-ops.md) | Trước lệnh `herdr agent` đầu tiên; khi duyệt plan, timeout, blocked, worker hỏi quyền, agent chết; trước khi mở pane và khi hết quota (mục 7); khi user yêu cầu dọn |
+| [references/herdr-ops.md](references/herdr-ops.md) | Trước lệnh `herdr agent` đầu tiên; khi duyệt plan, timeout, blocked, worker hỏi quyền, agent chết; trước khi mở pane và khi hết quota (mục 7); cuối Phase 4 (dọn) |
 | [references/templates.md](references/templates.md) | Khi viết brief, battle, `config.md`, `board.md` |
 | `assets/roles/*.md` | Không cần đọc — khối 0.2 tự sinh role card. Chỉ mở khi user muốn sửa vai trò |

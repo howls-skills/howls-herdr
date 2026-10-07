@@ -2,6 +2,16 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [11.0.0] - 2026-10-07
+
+### Changed
+
+- **BREAKING:** Phase 4 tự merge mọi nhánh `feat/<slug>-dev-k` / `feat/<slug>-devops` còn commit vào `feat/<slug>` (conflict hoặc test đỏ → abort, không dọn, báo user), rồi tự dọn theo herdr-ops.md mục 6: gỡ worktree (không `--force`), xoá nhánh phụ đã merge bằng `branch -d`. Trước đây chỉ dọn khi user yêu cầu. Vẫn không merge vào `<BASE>`, không push, không deploy prod.
+- Khối Return mục **herdr** ghi thêm `worktree: removed n / kept n (lý do)` và nhánh phụ đã xoá.
+
+### Added
+- Role card tester: test web trên profile trống (Playwright `--isolated`), tự đăng nhập bằng `.howl/tester/.env` (howls-tester v3). Chưa có `.env` → `NEED_INPUT`, PM hỏi user tài khoản test rồi ghi file; đăng nhập lỗi / OTP / 2FA → `NEED_INPUT`, PM nhờ user đăng nhập tay.
+
 ## [10.0.0] - 2026-10-07
 
 ### Changed

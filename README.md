@@ -83,13 +83,13 @@ Sửa block "Cấu hình" trong [SKILL.md](SKILL.md) hoặc nói với PM: `DOC_
 
 ## An toàn
 
-Worker chạy bypass nên không hỏi quyền; giới hạn nằm ở brief (file được phép sửa), role card (ranh giới vai; việc phải hỏi → worker dừng `STATUS: NEED_INPUT`), plan PM duyệt trước khi làm và bước kiểm `git status` + `git diff --stat` + test trước mỗi merge. Tester không đọc source. PM tự duyệt trong một whitelist hẹp (trust thư mục team, plan trong phạm vi, test/lint/build, git trong nhánh `feat/<slug>*`, cài dependency đúng lockfile, deploy môi trường test khi Gate 1 bật DevOps); phải hỏi bạn khi thêm/nâng dependency, gọi mạng khác, xoá hàng loạt, đụng secrets / DB thật, push / rebase / force, sửa CI ngoài brief, deploy prod. Sau khi xong, PM không merge vào nhánh gốc, không push, không xoá worktree khi bạn chưa yêu cầu. Chi tiết: [references/herdr-ops.md](references/herdr-ops.md).
+Worker chạy bypass nên không hỏi quyền; giới hạn nằm ở brief (file được phép sửa), role card (ranh giới vai; việc phải hỏi → worker dừng `STATUS: NEED_INPUT`), plan PM duyệt trước khi làm và bước kiểm `git status` + `git diff --stat` + test trước mỗi merge. Tester không đọc source. PM tự duyệt trong một whitelist hẹp (trust thư mục team, plan trong phạm vi, test/lint/build, git trong nhánh `feat/<slug>*`, cài dependency đúng lockfile, deploy môi trường test khi Gate 1 bật DevOps); phải hỏi bạn khi thêm/nâng dependency, gọi mạng khác, xoá hàng loạt, đụng secrets / DB thật, push / rebase / force, sửa CI ngoài brief, deploy prod. Cuối run, PM tự merge các nhánh phụ vào `feat/<slug>`, gỡ worktree và xoá nhánh phụ đã merge (chỉ `branch -d`, không `--force`); không merge vào nhánh gốc, không push. Chi tiết: [references/herdr-ops.md](references/herdr-ops.md).
 
 ## Cấu trúc package
 
 ```
 SKILL.md                  skill pm-herdr: vai PM, cửa vào, hợp đồng pm-orchestrate, dự phòng, Phase 0–4
-references/herdr-ops.md   vận hành Herdr: chờ theo sự kiện, plan mode worker, sự cố, quyền, dọn, quota
+references/herdr-ops.md   vận hành Herdr: chờ theo sự kiện, plan mode worker, sự cố, quyền, dọn tự động cuối run, quota
 references/templates.md   brief + bảng ID theo vai, battle, config.md, board.md
 assets/roles/             role card: common + dev, reviewer, tester, devops
 CHANGELOG.md

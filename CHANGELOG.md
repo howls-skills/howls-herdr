@@ -2,6 +2,28 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [12.0.0] - 2026-10-08
+
+### Changed
+
+- **BREAKING:** pm-herdr không còn định nghĩa vai và workflow riêng: vai lấy từ bảng `## Roles` + Dispatch table của `pm-orchestrate` (PM / BA / Dev / Tester / DevOps), workflow, gate, ledger lấy từ `flow.md` / `run-state.md`. pm-herdr chỉ là kênh thực thi bằng pane; bảng ngắn "bước flow.md → pane mở / brief / khi đóng" thay Phase 2–4.
+- **BREAKING:** `executor: pm-herdr` được chọn ngay sau bước 0 và pm-herdr nhận mọi bước giao vai từ bước 1: BA có pane riêng (`BA-SRS`, `BA-DESIGN`), thêm brief `DOCS` (`dev-docs`) và `OPS-RELEASE` (`devops-release`, prod chỉ khi user xác nhận). Khối `### Return — herdr <slug>` giữ nguyên format.
+- **BREAKING:** vòng đời pane: mở khi bước cần, đóng ngay khi vai xong nhiệm vụ và đã kiểm; việc sau của cùng vai (batch fix, retest, review) mở pane mới với brief tự đủ. Bỏ "dev idle chờ batch".
+- **BREAKING:** nhãn pane đổi sang `<role> - <model> - <account>`; pane gốc `pm - <model claude> - <account hcc | default>`. Bảng Panes của `board.md` có cột `Pane ID · Nhãn · Vai · Model · Account · Trạng thái`.
+- **BREAKING:** cross review là một pane `dev-k` khác người code chạy `dev-review` (thay vai `reviewer`).
+- Cửa "làm PM" / "điều phối team" nạp `pm-orchestrate` với `executor: pm-herdr`; không có `pm-orchestrate` → chỉ hỗ trợ gọi thẳng dev.
+- Khối Bash 0.2 sinh một file `<TEAM>/worker.md` thay 4 role card; brief thêm dòng "Ranh giới vai" và "Dự phòng".
+
+### Added
+
+- Cửa gọi thẳng dev ("dev làm X", "giao dev…"): không SRS + tier `hard` → chuyển cho `pm-orchestrate` chạy full workflow; còn lại hỏi user "Thêm tester song song?". Có tester: `TC-<slug>` từ SRS (không SRS → từ yêu cầu user, `source: request`) chạy song song dev; dev xong + merge → `RUN-<slug>` blackbox → bug → pane dev mới `FIX-NN` → `RETEST-NN`.
+
+### Removed
+
+- Battle review (Phase 1.5), vai `defender`, pane `battle (live)`, cấu hình `BATTLE_REVIEW`, `MAX_BATTLE_ROUNDS`, trường `battle:` trong khối `## Team`, mục Battle trong `templates.md` và `board.md`.
+- Vai `reviewer`, bảng Team riêng, § Dự phòng (khi không có pm-orchestrate), `<TEAM>/plan.md`.
+- `assets/roles/{common,dev,tester,reviewer,devops}.md` (thay bằng `assets/worker.md`; luật riêng từng vai do skill của vai đó lo).
+
 ## [11.0.0] - 2026-10-07
 
 ### Changed

@@ -1,9 +1,9 @@
 ---
 name: pm-herdr
-description: Vai PM, kênh thực thi bằng pane Herdr cho pm-orchestrate — vai và workflow lấy từ pm-orchestrate (`## Roles`, `flow.md`); PM mở pane khi một bước cần vai (`ba`, `dev-k`, `tester-k`, `devops`), giao brief, duyệt plan worker, chờ theo sự kiện không polling, đóng pane ngay khi vai xong nhiệm vụ; nhãn pane `<role> - <model> - <account>`. Gọi thẳng dev ("dev làm X") → tuỳ chọn mời tester song song (test case từ SRS khi dev code, blackbox sau khi dev xong). Worker chạy agy bypass quyền với Gemini mới nhất theo số version trong `agy models` (dễ flash, vừa pro, khó opus plan rồi pro code; hết quota xoay account hag, rồi claude qua hcc). Kích hoạt khi nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "pm-herdr", "howls-herdr", "howls-herder", "giao cho team làm tính năng X", "gọi thẳng dev", "dev làm X", "giao dev". Yêu cầu HERDR_ENV=1 và skill herdr. Commands: none (invoke by name). Not for: SRS / design (ba-srs, ba-design), code (dev-implement), test (tester-run), deploy (devops-deploy), việc một agent làm được (pm-orchestrate).
+description: 'Vai PM, kênh thực thi bằng pane Herdr cho pm-orchestrate — vai và workflow lấy từ pm-orchestrate (`## Roles`, `flow.md`); PM mở pane khi một bước cần vai (`ba`, `dev-k`, `tester-k`, `devops`), giao brief, duyệt plan worker, chờ theo sự kiện không polling, đóng pane ngay khi vai xong nhiệm vụ; nhãn pane `<role> - <model> - <account>`. Gọi thẳng dev ("dev làm X") → tuỳ chọn mời tester song song (test case từ SRS khi dev code, blackbox sau khi dev xong). Worker chạy agy bypass quyền với Gemini mới nhất theo số version trong `agy models` (dễ flash, vừa pro, khó opus plan rồi pro code; hết quota xoay account hag, rồi claude qua hcc). Kích hoạt khi nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "pm-herdr", "howls-herdr", "howls-herder", "giao cho team làm tính năng X", "gọi thẳng dev", "dev làm X", "giao dev". Yêu cầu HERDR_ENV=1 và skill herdr. Commands: none (invoke by name). Not for: SRS / design (ba-srs, ba-design), code (dev-implement), test (tester-run), deploy (devops-deploy), việc một agent làm được (pm-orchestrate).'
 argument-hint: <mô tả tính năng cần làm>
 metadata:
-  version: "12.0.0"
+  version: "12.0.1"
 ---
 
 # pm-herdr

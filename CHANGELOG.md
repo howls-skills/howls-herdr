@@ -2,6 +2,12 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [12.0.1] - 2026-10-09
+
+### Fixed
+
+- `description` trong frontmatter `SKILL.md` đặt trong dấu nháy để YAML hợp lệ: cài được bằng `npx skills add` (trước báo `YAML parse error`).
+
 ## [12.0.0] - 2026-10-08
 
 ### Changed

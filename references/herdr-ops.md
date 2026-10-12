@@ -53,7 +53,7 @@ Khi lệnh nền thoát, xem exit code + output:
 
 ## 4. Plan mode của worker agy
 
-Worker start bypass (`--dangerously-skip-permissions`). Mỗi brief có ghi code (`T-nn`, `FIX-NN`, `OPS-PIPE`, brief sửa finding) đi qua: plan mode → plan ra file → bạn duyệt → thoát plan mode → làm. Brief còn lại (`BA-*`, `REVIEW-*`, `TC-*`, `RUN-*`, `RETEST-*`, `REPORT`, `DOCS`, `OPS-ENV`, `OPS-DEPLOY-*`, `OPS-RELEASE`) thực hiện ngay, không bật plan mode.
+Worker start bypass (`--dangerously-skip-permissions`). Chỉ brief cần plan (SKILL.md § 6 nguyên tắc 4: tier `hard`, chạm schema / public API / dependency, `OPS-PIPE`) đi qua: plan mode → plan ra file → bạn duyệt → thoát plan mode → làm. `T-nn` / `FIX-NN` tier `easy` / `medium` và mọi brief còn lại (`BA-*`, `REVIEW-*`, `TC-*`, `RUN-*`, `RETEST-*`, `REPORT`, `DOCS`, `OPS-ENV`, `OPS-DEPLOY-*`, `OPS-RELEASE`) thực hiện ngay, không bật plan mode; kiểm diff mục 4.5 là gate.
 
 **Spike**: hành vi plan mode của agy khi chạy `--dangerously-skip-permissions` (dòng trạng thái hiển thị gì, agy có dừng sau khi ghi plan không) phải kiểm thật ở lần chạy đầu. Ghi quan sát vào `## Decisions` của `board.md`.
 
@@ -114,7 +114,8 @@ Ghi mọi quyết định duyệt vào `## Approvals` của `board.md`.
 
 ## 6. Đóng pane và dọn dẹp
 
-- **Vai xong nhiệm vụ** (`DONE` đã kiểm: diff / merge / output): bước 1–2 cho riêng pane đó (và worktree của nó, nếu có). Worktree giữ lại cho pane cùng slot sau.
+- **Brief xong** (`DONE` đã kiểm): KHÔNG đóng; pane ở lại `idle` chờ việc kế của cùng vai (SKILL.md § 5 Vòng đời).
+- **Vai hết việc trong run** (`ba` sau Gate 1; pane mà task plan còn lại không có việc cho model của nó): bước 1–2 cho riêng pane đó. Worktree giữ lại cho pane cùng slot sau.
 - **Cuối run** (tự động, sau khi merge nhánh phụ cuối bước 4 xanh; merge lỗi → không dọn): cả mục. Dùng giá trị thật từ `<TEAM>/team.env` và `board.md`:
 
 1. `git -C <wt> status --short` cho từng `<REPO>--dev-k` và `<REPO>--devops`. Còn thay đổi chưa commit → báo user, bỏ qua worktree đó.

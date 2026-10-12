@@ -29,9 +29,9 @@ ID theo vai:
 | ID | Pane | Skill | Quy trình | Ghi chú |
 |---|---|---|---|---|
 | `BA-SRS`, `BA-DESIGN` | ba | `ba-srs`, `ba-design` | ngay | `.howl/ba/srs/<slug>.md`, `.howl/ba/design/<slug>.md`, `status: draft` |
-| `T-nn` | dev-k | `dev-implement` | plan mode, plan ở `<ROOT>/.howl/dev/plans/T-nn.md` | mode `deferred` (mặc định) \| `strict`; DoD: `TEST-FIRST:` / `COVERAGE:` (`RED:` / `GREEN:` khi `strict`), `C1: <n>% \| statement-only` |
+| `T-nn` | dev-k | `dev-implement` | `hard` / schema / API → plan mode, plan ở `<ROOT>/.howl/dev/plans/T-nn.md`; `easy` / `medium` → ngay | mode `deferred` (mặc định) \| `strict`; DoD: `TEST-FIRST:` / `COVERAGE:` (`RED:` / `GREEN:` khi `strict`), `C1: <n>% \| statement-only` |
 | `REVIEW-T-nn` | dev-k ≠ người code | `dev-review review` | ngay | cwd `<ROOT>`, chỉ đọc; review `git -C <ROOT> diff <merge-base>..<merge commit>` + `<TEAM>/reports/T-nn.md`; không chạy lint / test; chỉ ghi `<TEAM>/reviews/REVIEW-T-nn.md` |
-| `FIX-NN` | dev-k | `dev-bugfix batch bug-NN` | plan mode | ghi `<ROOT>/.howl/dev/fixes/fix-NN.md`, `answers: bug-NN`; brief kèm lịch sử batch |
+| `FIX-NN` | dev-k | `dev-bugfix batch bug-NN` | tier task gốc `hard` → plan mode; còn lại → ngay | ghi `<ROOT>/.howl/dev/fixes/fix-NN.md`, `answers: bug-NN`; brief kèm lịch sử batch |
 | `TC-<module>` | tester-k | `tester-testcase` | ngay | mức `happy \| normal \| carefully` từ `## Team`; chỉ SRS + design; cửa (c) không SRS → từ yêu cầu user, ghi `source: request` |
 | `RUN-<feature>` | tester-k | `tester-run`, `tester-evidence` | ngay | App + số batch `bug-NN` do PM cấp |
 | `RETEST-NN` | tester-k | `tester-run retest fix-NN` | ngay | cập nhật Status batch bug |

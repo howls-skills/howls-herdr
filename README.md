@@ -1,6 +1,6 @@
 # howls-herdr
 
-Plugin chứa skill **`pm-herdr`** — vai PM của bộ **howls-team**, kênh thực thi bằng pane **Herdr** (terminal multiplexer cho coding agent) cho `pm-orchestrate` (howls-pm). Vai lấy từ bảng `## Roles` của `pm-orchestrate` (PM / BA / Dev / Tester / DevOps), workflow lấy từ `flow.md` của nó; pm-herdr chỉ mở pane khi một bước cần vai, giao brief, duyệt plan worker, kiểm diff, merge, rồi đóng pane ngay khi vai xong nhiệm vụ.
+Plugin chứa skill **`pm-herdr`** — vai PM của bộ **howls-team**, kênh thực thi bằng pane **Herdr** (terminal multiplexer cho coding agent) cho `pm-orchestrate` (howls-pm). Vai lấy từ bảng `## Roles` của `pm-orchestrate` (PM / BA / Dev / Tester / DevOps), workflow lấy từ `flow.md` của nó; pm-herdr chỉ mở pane khi một bước cần vai, giao brief, duyệt plan worker, kiểm diff, merge; pane được giữ ấm và tái dùng cho việc sau của cùng vai, đóng khi vai hết việc trong run.
 
 Khuyên cài cùng **howls-pm, howls-ba, howls-dev, howls-tester, howls-devops**. Thiếu skill của vai nào thì brief ghi dòng "Dự phòng" theo mục Fallback của `pm-orchestrate`. Không có `pm-orchestrate` → chỉ dùng được cửa "gọi thẳng dev".
 
@@ -10,7 +10,7 @@ Task một agent tự làm được → dùng `pm-orchestrate` thường; chỉ 
 
 - **pm-orchestrate chọn `executor: pm-herdr`** (run M/L, `HERDR_ENV=1`, chọn ngay sau bước 0): mọi bước giao vai — BA viết SRS + design, Dev / Tester / DevOps ở bước 3–4, `tester-report`, `dev-docs`, `devops-release` — chạy bằng pane thay vì subagent. Gate, ledger theo pm-orchestrate; hết bước 4 trả khối `### Return — herdr <slug>`.
 - **"làm PM", "điều phối team", "howls-herdr"** → nạp `pm-orchestrate` với `executor: pm-herdr`.
-- **Gọi thẳng dev** ("dev làm X", "giao dev…"): không SRS + task khó → chuyển cho `pm-orchestrate` chạy full workflow; còn lại hỏi một câu "Thêm tester song song?". Có tester: tester viết test case từ SRS (không SRS → từ yêu cầu, `source: request`) trong lúc dev code, chạy blackbox sau khi dev xong + merge; bug → pane dev mới `FIX-NN` → `RETEST-NN`.
+- **Gọi thẳng dev** ("dev làm X", "giao dev…"): không SRS + task khó → chuyển cho `pm-orchestrate` chạy full workflow; còn lại hỏi một câu "Thêm tester song song?". Có tester: tester viết test case từ SRS (không SRS → từ yêu cầu, `source: request`) trong lúc dev code, chạy blackbox sau khi dev xong + merge; bug → `FIX-NN` cho chính pane dev → `RETEST-NN` cho chính pane tester.
 
 Hợp đồng chi tiết chỉ nằm ở mục "Hợp đồng pm-orchestrate" của [SKILL.md](SKILL.md).
 
@@ -26,7 +26,8 @@ Hợp đồng chi tiết chỉ nằm ở mục "Hợp đồng pm-orchestrate" c�
 
 - **Nhãn pane**: `<role> - <model> - <account>` (vd `dev-1 - gemini-3.5-pro - acc2`); pane gốc `pm - <model claude> - <account hcc | default>`.
 - **Cross review**: một pane `dev-k` khác người code chạy `dev-review`.
-- **Vòng đời**: mở khi bước cần, đóng ngay khi vai xong nhiệm vụ và đã kiểm; việc sau của cùng vai (batch fix, retest) → pane mới, brief tự đủ.
+- **Vòng đời**: mở khi bước cần; xong brief thì pane ở lại `idle`, việc sau của cùng vai, cùng model (task kế, fix, retest, report) giao cho chính pane đó, không cold start; đóng khi vai hết việc trong run.
+- **Plan gate theo tier**: chỉ task `hard`, chạm schema / public API / dependency và `OPS-PIPE` phải lập plan cho PM duyệt; task `easy` / `medium` làm ngay, PM kiểm diff sau khi xong.
 - **Model tự chọn** từ `agy models`: Gemini flash / pro có số version lớn nhất, bản opus; không ghi cứng tên model, đặt trong cấu hình để ghi đè. Hết quota đổi account agy bằng `hag`; mọi account agy hết thì worker chuyển sang `claude` (account chọn bằng `hcc`).
 - **Skill cho worker**: worker ở pane khác không nạp plugin, nên Phase 0 chép SKILL.md các skill của vai và skill dự án `.claude/skills/<vai>-*` vào `.howl/herdr/<slug>/suite/` (thư mục `.howl` được `--add-dir` cho worker), cùng giao thức chung `worker.md`.
 
@@ -70,7 +71,7 @@ Sửa block "Cấu hình" trong [SKILL.md](SKILL.md) hoặc nói với PM: `DOC_
 
 ## An toàn
 
-Worker chạy bypass nên không hỏi quyền; giới hạn nằm ở brief (file được phép sửa), `worker.md` + dòng ranh giới vai của brief (việc phải hỏi → worker dừng `STATUS: NEED_INPUT`), plan PM duyệt trước khi làm và bước kiểm `git status` + `git diff --stat` + test trước mỗi merge. Tester không đọc source. PM tự duyệt trong một whitelist hẹp (trust thư mục team, plan trong phạm vi, test/lint/build, git trong nhánh `feat/<slug>*`, cài dependency đúng lockfile, deploy môi trường test khi Gate 1 bật DevOps); phải hỏi bạn khi thêm/nâng dependency, gọi mạng khác, xoá hàng loạt, đụng secrets / DB thật, push / rebase / force, sửa CI ngoài brief, deploy prod. Mỗi vai xong nhiệm vụ thì PM đóng pane đó; cuối run, PM tự merge các nhánh phụ vào `feat/<slug>`, gỡ worktree và xoá nhánh phụ đã merge (chỉ `branch -d`, không `--force`); không merge vào nhánh gốc, không push. Chi tiết: [references/herdr-ops.md](references/herdr-ops.md).
+Worker chạy bypass nên không hỏi quyền; giới hạn nằm ở brief (file được phép sửa), `worker.md` + dòng ranh giới vai của brief (việc phải hỏi → worker dừng `STATUS: NEED_INPUT`), plan PM duyệt trước khi làm (task `hard`) và bước kiểm `git status` + `git diff --stat` + test trước mỗi merge. Tester không đọc source. PM tự duyệt trong một whitelist hẹp (trust thư mục team, plan trong phạm vi, test/lint/build, git trong nhánh `feat/<slug>*`, cài dependency đúng lockfile, deploy môi trường test khi Gate 1 bật DevOps); phải hỏi bạn khi thêm/nâng dependency, gọi mạng khác, xoá hàng loạt, đụng secrets / DB thật, push / rebase / force, sửa CI ngoài brief, deploy prod. Vai hết việc trong run thì PM đóng pane đó; cuối run, PM tự merge các nhánh phụ vào `feat/<slug>`, gỡ worktree và xoá nhánh phụ đã merge (chỉ `branch -d`, không `--force`); không merge vào nhánh gốc, không push. Chi tiết: [references/herdr-ops.md](references/herdr-ops.md).
 
 ## Cấu trúc package
 

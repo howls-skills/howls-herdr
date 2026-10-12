@@ -1,9 +1,9 @@
 ---
 name: pm-herdr
-description: 'Vai PM, kênh thực thi bằng pane Herdr cho pm-orchestrate — vai và workflow lấy từ pm-orchestrate (`## Roles`, `flow.md`); PM mở pane khi một bước cần vai (`ba`, `dev-k`, `tester-k`, `devops`), giao brief, duyệt plan worker, chờ theo sự kiện không polling, đóng pane ngay khi vai xong nhiệm vụ; nhãn pane `<role> - <model> - <account>`. Gọi thẳng dev ("dev làm X") → tuỳ chọn mời tester song song (test case từ SRS khi dev code, blackbox sau khi dev xong). Worker chạy agy bypass quyền với Gemini mới nhất theo số version trong `agy models` (dễ flash, vừa pro, khó opus plan rồi pro code; hết quota xoay account hag, rồi claude qua hcc). Kích hoạt khi nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "pm-herdr", "howls-herdr", "howls-herder", "giao cho team làm tính năng X", "gọi thẳng dev", "dev làm X", "giao dev". Yêu cầu HERDR_ENV=1 và skill herdr. Commands: none (invoke by name). Not for: SRS / design (ba-srs, ba-design), code (dev-implement), test (tester-run), deploy (devops-deploy), việc một agent làm được (pm-orchestrate).'
+description: 'Vai PM, kênh thực thi bằng pane Herdr cho pm-orchestrate — vai và workflow lấy từ pm-orchestrate (`## Roles`, `flow.md`); PM mở pane khi một bước cần vai (`ba`, `dev-k`, `tester-k`, `devops`), giao brief, duyệt plan worker, chờ theo sự kiện không polling, giữ pane ấm để tái dùng cho việc sau của cùng vai, đóng khi vai hết việc trong run; nhãn pane `<role> - <model> - <account>`. Gọi thẳng dev ("dev làm X") → tuỳ chọn mời tester song song (test case từ SRS khi dev code, blackbox sau khi dev xong). Worker chạy agy bypass quyền với Gemini mới nhất theo số version trong `agy models` (dễ flash, vừa pro, khó opus plan rồi pro code; hết quota xoay account hag, rồi claude qua hcc). Kích hoạt khi nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "pm-herdr", "howls-herdr", "howls-herder", "giao cho team làm tính năng X", "gọi thẳng dev", "dev làm X", "giao dev". Yêu cầu HERDR_ENV=1 và skill herdr. Commands: none (invoke by name). Not for: SRS / design (ba-srs, ba-design), code (dev-implement), test (tester-run), deploy (devops-deploy), việc một agent làm được (pm-orchestrate).'
 argument-hint: <mô tả tính năng cần làm>
 metadata:
-  version: "12.0.1"
+  version: "12.1.0"
 ---
 
 # pm-herdr
@@ -48,12 +48,14 @@ Nơi duy nhất định nghĩa cách `pm-orchestrate` dùng pm-herdr ("pm-orches
 
 Phân loại finding theo bước 3 của `flow.md`; vòng sửa `patch` theo fix-loop breaker trong `delegation.md` (≤ 5 vòng, vòng ≥ 4 mở pane mới tier cao hơn). Batch bug/fix đúng định dạng `handoff.md`.
 
+Gợi ý Gate 1 (giảm số bước nối tiếp): run M chỉ ≤ 2 task code, không đổi schema / public API → đề xuất `tester: happy`; user vẫn chọn mức khác thì theo user.
+
 ## 3. Gọi thẳng dev
 
 1. Xác định tier của việc (§ 5); tìm SRS: `.howl/ba/srs/<slug>.md` hoặc tài liệu user đưa.
 2. Không SRS + tier `hard` → báo một dòng, chuyển cho `pm-orchestrate` chạy full workflow (không có → đề xuất cài howls-pm, dừng).
 3. Còn lại → Phase 0 (§ 7), rồi hỏi user một câu: "Thêm tester song song?" (mặc định không).
-4. Có tester: mở `dev-1` (`T-01`, Việc = yêu cầu user nguyên văn) và `tester-1` cùng lúc. `TC-<slug>`: `tester-testcase` từ SRS; không SRS → từ mô tả yêu cầu của user, ghi `source: request`. Dev `DONE` → kiểm + merge → chạy app → `RUN-<slug>` blackbox → có bug → pane dev mới `FIX-NN` → `RETEST-NN`. Hết bug `block` → dọn (herdr-ops.md mục 6), báo kết quả.
+4. Có tester: mở `dev-1` (`T-01`, Việc = yêu cầu user nguyên văn) và `tester-1` cùng lúc. `TC-<slug>`: `tester-testcase` từ SRS; không SRS → từ mô tả yêu cầu của user, ghi `source: request`. Dev `DONE` → kiểm + merge → chạy app → `RUN-<slug>` blackbox → có bug → `FIX-NN` cho chính pane `dev-1` → `RETEST-NN` cho chính `tester-1`. Hết bug `block` → dọn (herdr-ops.md mục 6), báo kết quả.
 5. Không tester: dev `DONE` → kiểm, merge, dọn, báo.
 
 Báo kết quả bằng các mục của khối Return (§ 2). Tiến độ ở bảng `## Tasks` của `board.md`.
@@ -90,7 +92,7 @@ Cross review = một pane `dev-k` khác người code chạy `dev-review`.
 
 - **Nhãn**: `<role> - <model> - <account>` (vd `dev-1 - gemini-3.5-pro - acc2`); pane gốc `pm - <model claude> - <account hcc | default>`. Start flag mọi worker: `--model <model> --dangerously-skip-permissions --add-dir <ROOT>/.howl`. Plan mode bật bằng `shift+tab` trước brief cần plan (herdr-ops.md mục 4), không dùng `--mode plan`.
 - **Tier** (cột `Tier` của task plan; cửa (c) bạn tự xếp): `hard` = xuyên module, data model, public API, bảo mật, concurrency, thuật toán không có khuôn mẫu trong repo; `medium` = logic mới trong một module hoặc có khuôn mẫu sẵn; `easy` = sửa nhỏ, cơ học.
-- **Vòng đời**: mở khi bước cần (0.4) → giao brief → `DONE` đã kiểm (diff / merge / output) → đóng (herdr-ops.md mục 6 bước 1–2) → bảng Panes `closed`. Việc sau của cùng vai (batch fix, retest, review) → pane mới, brief tự đủ; worktree `<REPO>--dev-k` dùng lại cho pane `dev-k` kế (bước "Chuẩn bị: `git merge feat/<slug>`").
+- **Vòng đời**: mở khi bước cần (0.4) → giao brief → `DONE` đã kiểm (diff / merge / output) → pane ở lại `idle` → việc sau của cùng vai (task kế cùng model, fix batch của task nó code, retest, report) giao cho chính pane đó: không cold start, worker còn ngữ cảnh. Brief vẫn tự đủ (agent có thể đã chết). Mở pane mới chỉ khi: pane cùng vai đều bận, cần model khác (tier khác, cross review ≠ người code, leo tier), hoặc agent chết. Đóng (herdr-ops.md mục 6) khi vai hết việc trong run: `ba` sau Gate 1, `dev-k` / `tester-k` / `devops` cuối run (hoặc khi task plan còn lại không có việc cho model của pane). Worktree `<REPO>--dev-k` gắn với pane `dev-k`; brief sau vẫn có bước "Chuẩn bị: `git merge feat/<slug>`".
 - **Quy tắc vàng**: mỗi worktree chỉ MỘT agent ghi tại một thời điểm; task cùng wave không sửa chung file; một batch fix chỉ một dev ghi tại một thời điểm. Task độc lập cùng wave → song song tới `MAX_PARALLEL_DEVS`; module tách biệt → mỗi module một `tester-k`, tới `MAX_PARALLEL_TESTERS`.
 
 ## 6. Nguyên tắc (bắt buộc)
@@ -98,10 +100,10 @@ Cross review = một pane `dev-k` khác người code chạy `dev-review`.
 1. Chỉ dẫn dài → file brief trong `<TEAM>/briefs/` ([templates.md](references/templates.md) mục 1), prompt worker bằng MỘT câu trỏ tới file đó. Brief ghi đường dẫn tuyệt đối tới SRS §, design §, task, batch và SKILL.md trong `<TEAM>/suite/skills/` worker phải theo.
 2. Worker ghi kết quả vào file output trong brief, dòng cuối `STATUS: PLAN_READY | DONE | BLOCKED — <lý do> | NEED_INPUT — <câu hỏi>`; trên màn hình chỉ một dòng: đường dẫn file.
 3. **Không polling.** Mọi lần giao việc: `herdr agent prompt … --wait --timeout <AGENT_TIMEOUT_MS>` bằng Bash `run_in_background: true`; harness gọi bạn khi worker dừng hoặc hết timeout. Giữa chừng không `agent read/get/wait`, không `sleep` (herdr-ops.md mục 2).
-4. Brief có ghi code (`T-nn`, `FIX-NN`, `OPS-PIPE`, brief sửa finding) luôn plan trước: plan mode → worker ghi plan (`T-nn`: `<ROOT>/.howl/dev/plans/<ID>.md`; còn lại `<TEAM>/plans/<ID>.md`) → bạn duyệt hoặc trả sửa (herdr-ops.md mục 4). Brief còn lại thực hiện ngay.
+4. Plan gate theo tier: brief ghi code tier `hard`, chạm schema / public API / dependency, và `OPS-PIPE` → plan mode → worker ghi plan (`T-nn`: `<ROOT>/.howl/dev/plans/<ID>.md`; còn lại `<TEAM>/plans/<ID>.md`) → bạn duyệt hoặc trả sửa (herdr-ops.md mục 4). `T-nn` / `FIX-NN` tier `easy` / `medium` và brief còn lại → thực hiện ngay; an toàn dựa vào phạm vi file của brief + kiểm diff sau `DONE` (herdr-ops.md mục 4.5).
 5. Không chờ việc phụ: review, test, deploy chạy nền; bạn đi tiếp, xử lý khi thông báo về.
 6. Biến shell không giữ giữa các lần gọi Bash: dùng giá trị literal, tra `<TEAM>/team.env`.
-7. `<TEAM>/board.md` + ledger pm-orchestrate là bộ nhớ của bạn: cập nhật sau mỗi sự kiện. Mất ngữ cảnh → đọc lại cả hai + `team.env`.
+7. `<TEAM>/board.md` + ledger pm-orchestrate là bộ nhớ của bạn: cập nhật sau mỗi sự kiện, gộp mọi bảng (Panes, Background, Approvals, ledger) trong MỘT tool call (một Bash heredoc / script), không mỗi bảng một lượt. Mất ngữ cảnh → đọc lại cả hai + `team.env`.
 8. Không tin báo cáo mù quáng: tự kiểm `git log`, `git diff --stat`, test, file batch trước khi merge, chuyển batch, ghi `done` hay đóng pane.
 9. Ranh giới vai: brief chỉ giao việc trong cột "Làm" của vai, chép ô "Không làm" vào brief; tester không bao giờ nhận đường dẫn source.
 
@@ -195,24 +197,24 @@ herdr agent read <name> --source visible --lines 6
 
 - Mọi account agy hết quota → nhánh claude: `eval "$(hcc env <acct>)"`, `--kind claude -- --model <opus|sonnet> …` (herdr-ops.md mục 7).
 - `$P` rỗng/`null` → dừng, báo user. `agent_not_ready` → herdr-ops.md mục 3. Ghi pane vào bảng Panes.
-- Giao việc (chạy nền): brief cần plan → bật plan mode (herdr-ops.md mục 4.1), rồi `herdr agent prompt <name> "Đọc <TEAM>/worker.md, rồi lập plan cho brief <TEAM>/briefs/<ID>.md" --wait --timeout <AGENT_TIMEOUT_MS>`. Brief thực hiện ngay: "… rồi thực hiện brief <TEAM>/briefs/<ID>.md".
+- Giao việc (chạy nền): pane đã mở cùng vai, cùng model, đang `idle` → giao thẳng, bỏ split / start (§ 5 Vòng đời). Brief cần plan → bật plan mode (herdr-ops.md mục 4.1), rồi `herdr agent prompt <name> "Đọc <TEAM>/worker.md, rồi lập plan cho brief <TEAM>/briefs/<ID>.md" --wait --timeout <AGENT_TIMEOUT_MS>`. Brief thực hiện ngay: "… rồi thực hiện brief <TEAM>/briefs/<ID>.md".
 
 ## 8. Bước flow.md → pane
 
 | Bước `flow.md` | Pane mở | Brief | Đóng khi |
 |---|---|---|---|
-| 1 BA | `ba` | `BA-SRS`, `BA-DESIGN` | SRS + design `draft` đã ghi |
-| 3 DevOps | `devops` | `OPS-PIPE` → merge `feat/<slug>-devops`; `OPS-ENV` | mỗi brief `DONE` đã kiểm |
-| 3 Dev, mỗi task theo wave | `dev-k` | `T-nn` (`dev-implement`, mode `deferred` mặc định) | merge `feat/<slug>-dev-k` vào `feat/<slug>` tại `<ROOT>` + unit test xanh |
-| 3 cross review | `dev-k` ≠ người code | `REVIEW-T-nn` | review ghi xong; finding `patch` → pane dev mới |
+| 1 BA | `ba` | `BA-SRS`, `BA-DESIGN` | Gate 1 duyệt (sửa SRS / design trước Gate 1 dùng lại pane) |
+| 3 DevOps | `devops` | `OPS-PIPE` → merge `feat/<slug>-devops`; `OPS-ENV` | cuối run (giữ cho `OPS-DEPLOY-*`) |
+| 3 Dev, mỗi task theo wave | `dev-k` (pane `idle` cùng model trước) | `T-nn` (`dev-implement`, mode `deferred` mặc định) | cuối run; merge + unit test xanh thì pane nhận task kế / fix |
+| 3 cross review | `dev-k` ≠ người code (pane `idle` có sẵn trước) | `REVIEW-T-nn` | review ghi xong; finding `patch` → pane đã code task đó |
 | 3 feature đủ task merge | `devops` (tắt → pane `app - local` chạy app) | `OPS-DEPLOY-<feature>` | deploy + health xanh → ledger `ready` |
-| 3 Tester | `tester-k` | `TC-<module>` đầu bước 3; `RUN-<feature>` khi `ready` | checklist / batch bug ghi xong |
-| 4 fix loop | `dev-k` mới | `FIX-NN` (`dev-bugfix batch bug-NN`) | fix batch đã kiểm + merge + deploy lại |
-| 4 retest | `tester-k` mới | `RETEST-NN` | batch bug cập nhật `verified` / `reopened` |
-| trước Gate 2 | `tester-1` | `REPORT` (`tester-report`) | report ghi xong |
-| 6 | `dev-1`, `devops` | `DOCS` (`dev-docs`), `OPS-RELEASE` (`devops-release`; prod chỉ khi user xác nhận) | output ghi xong |
+| 3 Tester | `tester-k` (một pane / module cho cả run) | `TC-<module>` đầu bước 3; `RUN-<feature>` khi `ready` | cuối run |
+| 4 fix loop | `dev-k` đã code task lỗi (đóng / bận → pane mới) | `FIX-NN` (`dev-bugfix batch bug-NN`) | fix batch đã kiểm + merge + deploy lại → pane `idle` |
+| 4 retest | `tester-k` đã chạy `RUN` | `RETEST-NN` | batch bug cập nhật `verified` / `reopened` |
+| trước Gate 2 | `tester-1` đang mở | `REPORT` (`tester-report`) | report ghi xong |
+| 6 | `dev-1`, `devops` (còn mở thì dùng lại) | `DOCS` (`dev-docs`), `OPS-RELEASE` (`devops-release`; prod chỉ khi user xác nhận) | output ghi xong |
 
-- `DONE` của `T-nn` / `FIX-NN` / `OPS-PIPE`: kiểm diff đúng phạm vi + dòng `TEST-FIRST:` / `COVERAGE:` (hoặc `RED:` / `GREEN:` khi `strict`) + C1 ≥ 90% hoặc `C1: statement-only` (herdr-ops.md mục 4.5), merge, chạy unit test. Conflict hoặc đỏ → `git merge --abort`, brief sửa cho chính pane đó (chưa đóng). Xanh → ledger `done` + evidence + files.
+- `DONE` của `T-nn` / `FIX-NN` / `OPS-PIPE`: kiểm diff đúng phạm vi + dòng `TEST-FIRST:` / `COVERAGE:` (hoặc `RED:` / `GREEN:` khi `strict`) + C1 ≥ 90% hoặc `C1: statement-only` (herdr-ops.md mục 4.5), merge, chạy unit test. Conflict hoặc đỏ → `git merge --abort`, brief sửa cho chính pane đó. Xanh → ledger `done` + evidence + files.
 - Batch bug từ tester → kiểm theo `handoff.md` (Testcase_ID, severity, evidence tồn tại); dòng thực ra là câu hỏi SRS → route BA. Bạn cấp số `NN` trong brief để các tester không trùng. Cùng dòng `reopened` hai lần → pane dev tier cao hơn kèm lịch sử batch.
 - Hết bước 4: merge mọi nhánh phụ còn commit vào `feat/<slug>`, chạy lại unit test, tự kiểm `git log --oneline <BASE>..feat/<slug>`, `git diff --stat <BASE>...feat/<slug>`; dọn theo herdr-ops.md mục 6; in khối Return. Conflict hoặc đỏ → `git merge --abort`, không dọn, báo user.
 - KHÔNG merge vào `<BASE>`, KHÔNG push, KHÔNG deploy prod khi user chưa xác nhận.

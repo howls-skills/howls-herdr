@@ -2,6 +2,18 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [12.1.0] - 2026-10-12
+
+### Changed
+
+- Pane được giữ ấm: brief xong thì pane ở lại `idle`, việc sau của cùng vai, cùng model (task kế, `FIX-NN` của task nó code, `RETEST-NN`, `REPORT`, `DOCS`) giao cho chính pane đó thay vì mở pane mới — bớt cold start (split, `hag`, `agent start`, đọc lại ngữ cảnh). Đóng pane khi vai hết việc trong run (`ba` sau Gate 1, còn lại cuối run).
+- Plan gate theo tier: chỉ task `hard`, chạm schema / public API / dependency và `OPS-PIPE` phải qua plan mode; `T-nn` / `FIX-NN` tier `easy` / `medium` thực hiện ngay, gate là bước kiểm diff sau `DONE`.
+- PM cập nhật `board.md` + ledger gộp trong một tool call mỗi sự kiện.
+
+### Added
+
+- Gợi ý Gate 1: run M chỉ ≤ 2 task code, không đổi schema / public API → đề xuất `tester: happy`.
+
 ## [12.0.1] - 2026-10-09
 
 ### Fixed

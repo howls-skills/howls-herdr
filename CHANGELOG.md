@@ -2,6 +2,18 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [12.2.0] - 2026-10-12
+
+### Added
+
+- Worker agy tự nạp skill theo vai: Phase 0 sinh `<TEAM>/home/<vai>/.agents/skills.json` trỏ vào suite với `include_only` là tên chính xác các skill `<vai>-*` (kể cả override / custom của dự án); worktree dev / devops được chép file này khi tạo. agy thấy name + description của skill vai mình, kích hoạt theo tên, không thấy skill vai khác.
+
+### Changed
+
+- cwd của pane: `ba`, tester, review / docs của dev, release của devops chạy ở `<TEAM>/home/<vai>` (tester vẫn chỉ `--add-dir <ROOT>/.howl`; còn lại `--add-dir <ROOT>`); dev / devops code vẫn ở worktree. Pane chỉ được tái dùng khi cùng cwd.
+- Dòng `Skill:` của brief ghi tên skill kèm đường dẫn file làm dự phòng; pane fallback claude đọc skill theo đường dẫn file.
+- `/.agents/skills.json` được thêm vào `info/exclude`; dự án đã track file này thì không ghi đè.
+
 ## [12.1.0] - 2026-10-12
 
 ### Changed

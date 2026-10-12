@@ -1,9 +1,9 @@
 ---
 name: pm-herdr
-description: 'Vai PM, kênh thực thi bằng pane Herdr cho pm-orchestrate — vai và workflow lấy từ pm-orchestrate (`## Roles`, `flow.md`); PM mở pane khi một bước cần vai (`ba`, `dev-k`, `tester-k`, `devops`), giao brief, duyệt plan worker, chờ theo sự kiện không polling, giữ pane ấm để tái dùng cho việc sau của cùng vai, đóng khi vai hết việc trong run; nhãn pane `<role> - <model> - <account>`. Gọi thẳng dev ("dev làm X") → tuỳ chọn mời tester song song (test case từ SRS khi dev code, blackbox sau khi dev xong). Worker chạy agy bypass quyền với Gemini mới nhất theo số version trong `agy models` (dễ flash, vừa pro, khó opus plan rồi pro code; hết quota xoay account hag, rồi claude qua hcc). Kích hoạt khi nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "pm-herdr", "howls-herdr", "howls-herder", "giao cho team làm tính năng X", "gọi thẳng dev", "dev làm X", "giao dev". Yêu cầu HERDR_ENV=1 và skill herdr. Commands: none (invoke by name). Not for: SRS / design (ba-srs, ba-design), code (dev-implement), test (tester-run), deploy (devops-deploy), việc một agent làm được (pm-orchestrate).'
+description: 'Vai PM, kênh thực thi bằng pane Herdr cho pm-orchestrate — vai và workflow lấy từ pm-orchestrate (`## Roles`, `flow.md`); PM mở pane khi một bước cần vai (`ba`, `dev-k`, `tester-k`, `devops`), giao brief, duyệt plan worker, chờ theo sự kiện không polling, giữ pane ấm để tái dùng cho việc sau của cùng vai, đóng khi vai hết việc trong run; nhãn pane `<role> - <model> - <account>`; worker agy tự nạp skill của vai mình qua `.agents/skills.json`. Gọi thẳng dev ("dev làm X") → tuỳ chọn mời tester song song (test case từ SRS khi dev code, blackbox sau khi dev xong). Worker chạy agy bypass quyền với Gemini mới nhất theo số version trong `agy models` (dễ flash, vừa pro, khó opus plan rồi pro code; hết quota xoay account hag, rồi claude qua hcc). Kích hoạt khi nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "pm-herdr", "howls-herdr", "howls-herder", "giao cho team làm tính năng X", "gọi thẳng dev", "dev làm X", "giao dev". Yêu cầu HERDR_ENV=1 và skill herdr. Commands: none (invoke by name). Not for: SRS / design (ba-srs, ba-design), code (dev-implement), test (tester-run), deploy (devops-deploy), việc một agent làm được (pm-orchestrate).'
 argument-hint: <mô tả tính năng cần làm>
 metadata:
-  version: "12.1.0"
+  version: "12.2.0"
 ---
 
 # pm-herdr
@@ -83,16 +83,18 @@ Mỗi instance vai = một pane, worker đọc `<TEAM>/worker.md` + brief:
 
 | Pane | Model | Làm việc ở |
 |---|---|---|
-| `ba` | `PRO_MODEL` | `<ROOT>` (ghi `.howl/ba/`) |
-| `dev-k` | easy `FLASH_MODEL`, medium `PRO_MODEL`, hard `OPUS_MODEL` plan → `PRO_MODEL` code; review ≥ model người code | `<REPO>--dev-k`, `feat/<slug>-dev-k`; review và bước 6: `<ROOT>` |
-| `tester-k` | `FLASH_MODEL` | `<ROOT>/.howl` (blackbox, không đọc source) |
-| `devops` | `PRO_MODEL` | `<REPO>--devops`, `feat/<slug>-devops`; bước 6: `<ROOT>` |
+| `ba` | `PRO_MODEL` | cwd `<TEAM>/home/ba`, `--add-dir <ROOT>` (ghi `.howl/ba/`) |
+| `dev-k` | easy `FLASH_MODEL`, medium `PRO_MODEL`, hard `OPUS_MODEL` plan → `PRO_MODEL` code; review ≥ model người code | code / fix: cwd `<REPO>--dev-k`, `feat/<slug>-dev-k`, `--add-dir <ROOT>/.howl`; review và bước 6: cwd `<TEAM>/home/dev`, `--add-dir <ROOT>` |
+| `tester-k` | `FLASH_MODEL` | cwd `<TEAM>/home/tester`, `--add-dir <ROOT>/.howl` (blackbox, không đọc source) |
+| `devops` | `PRO_MODEL` | pipe / deploy: cwd `<REPO>--devops`, `feat/<slug>-devops`, `--add-dir <ROOT>/.howl`; bước 6: cwd `<TEAM>/home/devops`, `--add-dir <ROOT>` |
+
+Skill theo vai: agy tự tìm `.agents/skills.json` từ cwd lên tới repo root. Mỗi cwd ở trên có `.agents/skills.json` trỏ vào `<SUITE>/skills` với `include_only` = tên chính xác các skill `<vai>-*` (core, override `<core>-x-*`, custom `<vai>-x-*`); agy chỉ nhận tên chính xác, không nhận regex / glob. Worker thấy name + description của skill vai mình và kích hoạt theo tên; không thấy skill vai khác.
 
 Cross review = một pane `dev-k` khác người code chạy `dev-review`.
 
-- **Nhãn**: `<role> - <model> - <account>` (vd `dev-1 - gemini-3.5-pro - acc2`); pane gốc `pm - <model claude> - <account hcc | default>`. Start flag mọi worker: `--model <model> --dangerously-skip-permissions --add-dir <ROOT>/.howl`. Plan mode bật bằng `shift+tab` trước brief cần plan (herdr-ops.md mục 4), không dùng `--mode plan`.
+- **Nhãn**: `<role> - <model> - <account>` (vd `dev-1 - gemini-3.5-pro - acc2`); pane gốc `pm - <model claude> - <account hcc | default>`. Start flag mọi worker: `--model <model> --dangerously-skip-permissions --add-dir <cột "Làm việc ở">`. Plan mode bật bằng `shift+tab` trước brief cần plan (herdr-ops.md mục 4), không dùng `--mode plan`.
 - **Tier** (cột `Tier` của task plan; cửa (c) bạn tự xếp): `hard` = xuyên module, data model, public API, bảo mật, concurrency, thuật toán không có khuôn mẫu trong repo; `medium` = logic mới trong một module hoặc có khuôn mẫu sẵn; `easy` = sửa nhỏ, cơ học.
-- **Vòng đời**: mở khi bước cần (0.4) → giao brief → `DONE` đã kiểm (diff / merge / output) → pane ở lại `idle` → việc sau của cùng vai (task kế cùng model, fix batch của task nó code, retest, report) giao cho chính pane đó: không cold start, worker còn ngữ cảnh. Brief vẫn tự đủ (agent có thể đã chết). Mở pane mới chỉ khi: pane cùng vai đều bận, cần model khác (tier khác, cross review ≠ người code, leo tier), hoặc agent chết. Đóng (herdr-ops.md mục 6) khi vai hết việc trong run: `ba` sau Gate 1, `dev-k` / `tester-k` / `devops` cuối run (hoặc khi task plan còn lại không có việc cho model của pane). Worktree `<REPO>--dev-k` gắn với pane `dev-k`; brief sau vẫn có bước "Chuẩn bị: `git merge feat/<slug>`".
+- **Vòng đời**: mở khi bước cần (0.4) → giao brief → `DONE` đã kiểm (diff / merge / output) → pane ở lại `idle` → việc sau của cùng vai, cùng cwd (task kế cùng model, fix batch của task nó code, retest, report) giao cho chính pane đó: không cold start, worker còn ngữ cảnh. Brief vẫn tự đủ (agent có thể đã chết). Mở pane mới chỉ khi: pane cùng vai đều bận, cần model khác (tier khác, cross review ≠ người code, leo tier), hoặc agent chết. Đóng (herdr-ops.md mục 6) khi vai hết việc trong run: `ba` sau Gate 1, `dev-k` / `tester-k` / `devops` cuối run (hoặc khi task plan còn lại không có việc cho model của pane). Worktree `<REPO>--dev-k` gắn với pane `dev-k`; brief sau vẫn có bước "Chuẩn bị: `git merge feat/<slug>`".
 - **Quy tắc vàng**: mỗi worktree chỉ MỘT agent ghi tại một thời điểm; task cùng wave không sửa chung file; một batch fix chỉ một dev ghi tại một thời điểm. Task độc lập cùng wave → song song tới `MAX_PARALLEL_DEVS`; module tách biệt → mỗi module một `tester-k`, tới `MAX_PARALLEL_TESTERS`.
 
 ## 6. Nguyên tắc (bắt buộc)
@@ -137,6 +139,7 @@ mkdir -p "$TEAM"/{briefs,plans,reports,reviews} "$SUITE/skills"
 EXCLUDE="$(git rev-parse --path-format=absolute --git-common-dir)/info/exclude"
 mkdir -p "$(dirname "$EXCLUDE")"
 grep -qxF '.howl/herdr/' "$EXCLUDE" 2>/dev/null || echo '.howl/herdr/' >> "$EXCLUDE"
+grep -qxF '/.agents/skills.json' "$EXCLUDE" 2>/dev/null || echo '/.agents/skills.json' >> "$EXCLUDE"
 
 # Worker (agy/claude ở pane khác) không nạp plugin: chép skill các vai vào <TEAM>/suite (đã --add-dir).
 # Gốc tìm: cache plugin cạnh skill này, cache plugin của Claude Code, skill cài thẳng.
@@ -152,6 +155,15 @@ done
 # Skill dự án của các vai (override <core>-x-*, custom <vai>-x-*; pm-evolve) — worker không đọc .claude/
 for d in "$ROOT"/.claude/skills/{ba,dev,tester,devops}-*/; do
   [ -f "$d/SKILL.md" ] && cp -RL "$d" "$SUITE/skills/" && echo "project skill $(basename "$d"): OK" || true
+done
+
+# Skill theo vai cho agy: <TEAM>/home/<vai>/.agents/skills.json, include_only = tên chính xác (agy không nhận regex / glob)
+for r in ba dev tester devops; do
+  names=$(find "$SUITE/skills" -mindepth 1 -maxdepth 1 -name "$r-*" -exec basename {} \; | sort | jq -R . | jq -sc .)
+  mkdir -p "$TEAM/home/$r/.agents"
+  [ "$names" = "[]" ] && { echo "home $r: không có skill"; continue; }
+  jq -n --arg p "$SUITE/skills" --argjson n "$names" '{entries:[{path:$p,include_only:$n}]}' > "$TEAM/home/$r/.agents/skills.json"
+  echo "home $r: $names"
 done
 
 git switch -c "feat/$SLUG"
@@ -185,13 +197,16 @@ Model rỗng, khối dừng giữa chừng, hoặc worker.md còn `{{` → dừn
 set -euo pipefail
 # dev-k / devops: tạo worktree nếu chưa có (<WT> = <REPO>--dev-k | <REPO>--devops, nhánh feat/<slug>-dev-k | feat/<slug>-devops)
 [ -d "<dirname ROOT>/<WT>" ] || git -C <ROOT> worktree add -b "<nhánh>" "<dirname ROOT>/<WT>" "feat/<slug>"
+# skill theo vai cho worktree (<role> = dev | devops); dự án đã track .agents/skills.json → không ghi đè, brief dùng đường dẫn file
+if git -C "<dirname ROOT>/<WT>" ls-files --error-unmatch .agents/skills.json >/dev/null 2>&1; then echo "SKILLS=tracked → fallback file"
+elif [ -f "<TEAM>/home/<role>/.agents/skills.json" ]; then mkdir -p "<dirname ROOT>/<WT>/.agents" && cp "<TEAM>/home/<role>/.agents/skills.json" "<dirname ROOT>/<WT>/.agents/"; echo "SKILLS=ok"; fi
 # ANCHOR: chưa có pane team nào đang mở → <P_PM>, DIR=right; đã có → pane team mở gần nhất, DIR=down
 P=$(herdr pane split <ANCHOR> --direction <DIR> --cwd <thư mục làm việc của vai (§ 5)> --no-focus | jq -r '.result.pane.pane_id')
 echo "PANE=$P"
 # <acct>: account agy còn quota cho nhóm của <model> (herdr-ops.md mục 7)
 herdr pane run "$P" 'eval "$(hag env <acct>)"'
 herdr pane rename "$P" "<name> - <model> - <acct>"
-herdr agent start <name> --kind agy --pane "$P" --timeout 90000 -- --model <model> --dangerously-skip-permissions --add-dir <ROOT>/.howl
+herdr agent start <name> --kind agy --pane "$P" --timeout 90000 -- --model <model> --dangerously-skip-permissions --add-dir <cột "Làm việc ở" § 5>
 herdr agent read <name> --source visible --lines 6
 ```
 

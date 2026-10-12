@@ -9,11 +9,11 @@ Mọi `<...>` thay bằng giá trị thật, đường dẫn tuyệt đối. `<T
 - Vai: <ba | dev | tester | devops> · Worktree / branch: <đường dẫn> / <branch | không>
 - Ranh giới vai: <ô "Không làm" của vai trong bảng Roles của pm-orchestrate>
 - Chuẩn bị: <git merge feat/<slug> | không có>
-- Quy trình: <plan mode → ghi <file plan>, STATUS: PLAN_READY → chờ PM duyệt → thực hiện | thực hiện ngay>
+- Quy trình: <chỉ plan → ghi <file plan>, STATUS: PLAN_READY → chờ PM "Plan duyệt" → thực hiện | thực hiện ngay>
 - Mục tiêu: <1 câu — ý định của user>
 - Việc: <task chép nguyên văn từ task plan | yêu cầu user nguyên văn (cửa c) | dòng batch bug giao | feature cần test>
 - SRS / design: <ROOT>/.howl/ba/srs/<slug>.md §<n> · <ROOT>/.howl/ba/design/<slug>.md §<n> | không có
-- Skill: <tên skill> (agy đã nạp theo vai; + override `<skill>-x-*` nếu có) · file: <thư mục trong <TEAM>/skills.tsv>/<skill>/SKILL.md
+- Skill: <tên skill> (provider đã nạp sẵn; + override `<skill>-x-*` nếu có) · file: <đường dẫn SKILL.md trong <TEAM>/skills.tsv>
 - Dự phòng: <chỉ khi skill thiếu: mục Fallback của pm-orchestrate cho vai này>
 - Điểm vào: <file:symbol PM đã khảo sát> (không bao giờ ghi cho tester)
 - App: <URL môi trường test | lệnh chạy local> (tester, devops)
@@ -29,15 +29,15 @@ ID theo vai:
 | ID | Pane | Skill | Quy trình | Ghi chú |
 |---|---|---|---|---|
 | `BA-SRS`, `BA-DESIGN` | ba | `ba-srs`, `ba-design` | ngay | `.howl/ba/srs/<slug>.md`, `.howl/ba/design/<slug>.md`, `status: draft` |
-| `T-nn` | dev-k | `dev-implement` | `hard` / schema / API → plan mode, plan ở `<ROOT>/.howl/dev/plans/T-nn.md`; `easy` / `medium` → ngay | mode `deferred` (mặc định) \| `strict`; DoD: `TEST-FIRST:` / `COVERAGE:` (`RED:` / `GREEN:` khi `strict`), `C1: <n>% \| statement-only` |
+| `T-nn` | dev-k | `dev-implement` | `hard` / schema / API → chỉ plan, plan ở `<ROOT>/.howl/dev/plans/T-nn.md`; `easy` / `medium` → ngay | mode `deferred` (mặc định) \| `strict`; DoD: `TEST-FIRST:` / `COVERAGE:` (`RED:` / `GREEN:` khi `strict`), `C1: <n>% \| statement-only` |
 | `REVIEW-T-nn` | dev-k ≠ người code | `dev-review review` | ngay | cwd `<ROOT>`, chỉ đọc; review `git -C <ROOT> diff <merge-base>..<merge commit>` + `<TEAM>/reports/T-nn.md`; không chạy lint / test; chỉ ghi `<TEAM>/reviews/REVIEW-T-nn.md` |
-| `FIX-NN` | dev-k | `dev-bugfix batch bug-NN` | tier task gốc `hard` → plan mode; còn lại → ngay | ghi `<ROOT>/.howl/dev/fixes/fix-NN.md`, `answers: bug-NN`; brief kèm lịch sử batch |
+| `FIX-NN` | dev-k | `dev-bugfix batch bug-NN` | tier task gốc `hard` → chỉ plan; còn lại → ngay | ghi `<ROOT>/.howl/dev/fixes/fix-NN.md`, `answers: bug-NN`; brief kèm lịch sử batch |
 | `TC-<module>` | tester-k | `tester-testcase` | ngay | mức `happy \| normal \| carefully` từ `## Team`; chỉ SRS + design; cửa (c) không SRS → từ yêu cầu user, ghi `source: request` |
 | `RUN-<feature>` | tester-k | `tester-run`, `tester-evidence` | ngay | App + số batch `bug-NN` do PM cấp |
 | `RETEST-NN` | tester-k | `tester-run retest fix-NN` | ngay | cập nhật Status batch bug |
 | `REPORT` | tester-1 | `tester-report` | ngay | gom mọi module → kết luận nghiệm thu |
 | `DOCS` | dev-1 | `dev-docs` | ngay | cwd `<ROOT>`, CHANGELOG `[Unreleased]` |
-| `OPS-PIPE` | devops | `devops-pipeline` | plan mode | gate lint / build / unit + C1 |
+| `OPS-PIPE` | devops | `devops-pipeline` | chỉ plan | gate lint / build / unit + C1 |
 | `OPS-ENV`, `OPS-DEPLOY-<feature>` | devops | `devops-deploy`, `devops-monitor` | ngay | chỉ môi trường test |
 | `OPS-RELEASE` | devops | `devops-release` | ngay | cwd `<ROOT>`; prod, push, tag chỉ khi user xác nhận |
 
@@ -48,8 +48,8 @@ ID theo vai:
 - DOC_LANG: <...>
 - Lệnh: lint `<…>` · typecheck `<…>` · build `<…>` · test `<…>` · coverage `<…>` (từ `.howl/config.yaml` `commands:` hoặc repo; không có → `pending`)
 - Môi trường test: `<envs.test.url | local: <lệnh chạy app>>`
-- Model: flash `<…>` · pro `<…>` · opus `<…>`
-- Account: agy `<acct, …>` · claude `<acct, … | không có hcc>`
+- Provider theo vai (`.howl/herdr.yaml`): ba `<provider model>` · dev `<…>` · tester `<…>` · devops `<…>` · fallback `<agy > codex > claude>`
+- Account: agy `<acct, … | không có>` · codex `<…>` · claude `<…>`
 - Team: tester `off | happy | normal | carefully` · devops `on | off`
 - Task plan: <ROOT>/.howl/pm/plans/<slug>.md | không có (cửa c) · Ledger: <ROOT>/.howl/pm/runs/<slug>.md | board.md
 - SRS: <ROOT>/.howl/ba/srs/<slug>.md | không có · Design: <ROOT>/.howl/ba/design/<slug>.md | không có
@@ -62,9 +62,9 @@ ID theo vai:
 Bước: <flow.md 1–6 | cửa c> | Wave: <n> | Cửa vào: pm-orchestrate | gọi thẳng dev | Cập nhật: <thời gian>
 
 ## Panes
-| Pane ID | Nhãn | Vai | Model | Account | Trạng thái |
-|---------|------|-----|-------|---------|------------|
-| <P_PM> | pm - <model> - <account hcc \| default> | pm | <model> | <account> | open |
+| Pane ID | Nhãn | Vai | Provider | Model | Account | Trạng thái |
+|---------|------|-----|----------|-------|---------|------------|
+| <P_PM> | pm - <provider> <model> - <account> | pm | <provider> | <model> | <account> | open |
 
 ## Background
 | Tác vụ | Pane | Bắt đầu | Hạn timeout | Trạng thái |

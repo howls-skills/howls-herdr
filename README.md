@@ -16,44 +16,48 @@ Hợp đồng chi tiết chỉ nằm ở mục "Hợp đồng pm-orchestrate" c�
 
 ## Pane
 
-| Pane | Model | Làm việc ở |
+| Pane | Tier model | Làm việc ở |
 |---|---|---|
-| `pm` (pane gốc) | `claude` | `<ROOT>`, `feat/<slug>` |
-| `ba` | pro | `<ROOT>` (ghi `.howl/ba/`) |
-| `dev-k` | dễ flash · vừa pro · khó opus plan → pro code | `<repo>--dev-k`, `feat/<slug>-dev-k` |
-| `tester-k` | flash | `<ROOT>/.howl` — blackbox, không đọc source |
-| `devops` | pro | `<repo>--devops`, `feat/<slug>-devops` |
+| `pm` (pane gốc) | — | `<ROOT>`, `feat/<slug>` |
+| `ba` | medium | `<ROOT>` (ghi `.howl/ba/`) |
+| `dev-k` | theo tier task: easy · medium · hard (plan) → medium (code) | `<repo>--dev-k`, `feat/<slug>-dev-k` |
+| `tester-k` | easy | `<ROOT>/.howl` — blackbox, không đọc source |
+| `devops` | medium | `<repo>--devops`, `feat/<slug>-devops` |
 
-- **Nhãn pane**: `<role> - <model> - <account>` (vd `dev-1 - gemini-3.5-pro - acc2`); pane gốc `pm - <model claude> - <account hcc | default>`.
+- **Provider**: pane gốc và worker chạy claude, codex hoặc agy. Provider theo vai, thứ tự fallback (mặc định agy > codex > claude), account và model theo tier nằm ở `.howl/herdr.yaml` (Phase 0 tạo mặc định). Hết quota đổi account bằng `hag` / `hcx` / `hcc`; hết mọi account → provider kế. Chi tiết: [references/providers.md](references/providers.md).
+- **Nhãn pane**: `<role> - <provider> <model> - <account>` (vd `dev-1 - agy gemini-3.5-pro - acc2`).
 - **Cross review**: một pane `dev-k` khác người code chạy `dev-review`.
-- **Vòng đời**: mở khi bước cần; xong brief thì pane ở lại `idle`, việc sau của cùng vai, cùng model (task kế, fix, retest, report) giao cho chính pane đó, không cold start; đóng khi vai hết việc trong run.
-- **Plan gate theo tier**: chỉ task `hard`, chạm schema / public API / dependency và `OPS-PIPE` phải lập plan cho PM duyệt; task `easy` / `medium` làm ngay, PM kiểm diff sau khi xong.
-- **Model tự chọn** từ `agy models`: Gemini flash / pro có số version lớn nhất, bản opus; không ghi cứng tên model, đặt trong cấu hình để ghi đè. Hết quota đổi account agy bằng `hag`; mọi account agy hết thì worker chuyển sang `claude` (account chọn bằng `hcc`).
-- **Skill cho worker**: agy không đọc plugin của Claude, nên mỗi pane agy có cwd chứa `.agents/skills.json` trỏ thẳng vào nơi cài skill (không chép): skill howls-team cài global (plugin howls-* đang cài, `~/.claude/skills`, `~/.agents/skills`) và skill dự án `<vai>-x-*` / `<core>-x-*` trong `.claude/skills`, `.agents/skills`. `include_only` chỉ liệt kê skill của vai (tên chính xác), nên PM chỉ định tên skill theo vai và agy tự nạp, kích hoạt; `CLAUDE_PLUGIN_ROOT` được export trong pane cho script của skill. Pane claude (fallback) tự nạp plugin global.
+- **Vòng đời**: mở khi bước cần; xong brief thì pane ở lại `idle`, việc sau của cùng vai, cùng provider + model (task kế, fix, retest, report) giao cho chính pane đó, không cold start; đóng khi vai hết việc trong run.
+- **Plan gate theo tier, dựa trên file**: chỉ task `hard`, chạm schema / public API / dependency và `OPS-PIPE` phải lập plan cho PM duyệt (prompt "CHỈ lập plan", không bật plan mode của provider); task `easy` / `medium` làm ngay, PM kiểm diff sau khi xong.
+- **Chờ worker**: pane gốc claude chờ bằng lệnh nền; codex / agy chờ bằng `scripts/wait_any.sh` (script chặn tới khi một worker ghi `STATUS:` hoặc bị chặn).
+- **Skill**: cài bộ howls-team bằng `npx skills` cho cả ba provider (mục Cài đặt); skill dự án do `pm-evolve` sinh nằm ở `.agents/skills` + symlink `.claude/skills`. Mọi pane tự nạp; brief ghi đúng tên skill của vai.
 
 Quy tắc vàng: mỗi worktree chỉ một agent ghi tại một thời điểm; task cùng wave không sửa chung file; một batch fix chỉ một dev ghi tại một thời điểm.
 
 ## Yêu cầu
 
-- `herdr`, `agy`, `claude`, `jq`, `git`, `hag` trên PATH; `hcc` để fallback sang `claude` (thiếu thì chỉ mất fallback).
-- Claude Code chạy **trong một pane của Herdr** (`HERDR_ENV=1`), skill `herdr` đã cài.
+- `herdr`, `jq`, `git` trên PATH; với mỗi provider dùng: CLI (`agy` / `codex` / `claude`) và tool account (`hag` / `hcx` / `hcc`).
+- Pane gốc (claude, codex hoặc agy) chạy **trong một pane của Herdr** (`HERDR_ENV=1`), skill `herdr` đã cài.
 - Repo git; `git status` sạch ngoài `.howl/`; chưa có nhánh `feat/<slug>*` hay thư mục `<repo>--*` trùng tên.
 
 ## Cài đặt
 
 ```bash
-# Claude Code plugin (khuyên cài cả bộ howls-team)
-claude plugin marketplace add https://scm.howlpendragon.io.vn/howls-skills/howls-skills.git
-claude plugin install howls-herdr@howls-skills
-for p in howls-pm howls-ba howls-dev howls-tester howls-devops; do claude plugin install "$p@howls-skills"; done
+# npx skills — cả bộ howls-team cho claude, codex, agy (bỏ -g để cài vào project)
+for r in howls-pm howls-ba howls-dev howls-tester howls-devops howls-herdr; do
+  npx skills add "https://scm.howlpendragon.io.vn/howls-skills/$r.git" -g -a claude-code -a codex -a antigravity-cli -y
+done
+# agy không đọc ~/.gemini/antigravity-cli/skills: trỏ agy vào ~/.agents/skills một lần (dùng chung mọi account hag)
+printf '{"entries":[{"path":"%s/.agents/skills"}]}\n' "$HOME" > ~/.gemini/config/skills.json
 
-# hoặc npx skills (user-level)
-npx skills add https://scm.howlpendragon.io.vn/howls-skills/howls-herdr.git -g -a claude-code
+# hoặc Claude Code plugin (chỉ claude)
+claude plugin marketplace add https://scm.howlpendragon.io.vn/howls-skills/howls-skills.git
+for p in howls-herdr howls-pm howls-ba howls-dev howls-tester howls-devops; do claude plugin install "$p@howls-skills"; done
 ```
 
 ## Cấu hình
 
-Sửa block "Cấu hình" trong [SKILL.md](SKILL.md) hoặc nói với PM: `DOC_LANG`, `FLASH_MODEL` / `PRO_MODEL` / `OPUS_MODEL` (`auto`), `AGY_ACCOUNTS` / `CLAUDE_ACCOUNTS` (`auto` = `hag list` / `hcc list`), `MAX_PARALLEL_DEVS` (3), `MAX_PARALLEL_TESTERS` (2), `MAX_PLAN_ROUNDS` (2), `AGENT_TIMEOUT_MS` (20 phút). Mức tester và devops lấy từ khối `## Team` của task plan. Lệnh lint / typecheck / build / test / coverage và môi trường test lấy từ `.howl/config.yaml` (`commands:`, `envs:`) hoặc từ repo.
+Provider theo vai, fallback, account, model theo tier: `.howl/herdr.yaml` ([references/providers.md](references/providers.md) mục 1). Còn lại sửa block "Cấu hình" trong [SKILL.md](SKILL.md) hoặc nói với PM: `DOC_LANG`, `MAX_PARALLEL_DEVS` (3), `MAX_PARALLEL_TESTERS` (2), `MAX_PLAN_ROUNDS` (2), `AGENT_TIMEOUT_MS` (20 phút). Mức tester và devops lấy từ khối `## Team` của task plan. Lệnh lint / typecheck / build / test / coverage và môi trường test lấy từ `.howl/config.yaml` (`commands:`, `envs:`) hoặc từ repo.
 
 ## File trong dự án
 
@@ -66,8 +70,9 @@ Sửa block "Cấu hình" trong [SKILL.md](SKILL.md) hoặc nói với PM: `DOC_
 .howl/herdr/<slug>/                                     của herdr, exclude khỏi git:
   team.env, config.md, board.md                         đường dẫn, model, pane, tác vụ nền, approvals, batch
   worker.md  briefs/  plans/  reports/  reviews/
-  skills.tsv                                            tên skill theo vai → thư mục cài
-  home/<vai>/.agents/skills.json                        skill agy nạp cho vai
+  skills.tsv                                            tên skill → SKILL.md dự phòng cho dòng file: của brief
+```
+.howl/herdr.yaml                                        provider theo vai, fallback, account, model (track git)
 ```
 
 ## An toàn
@@ -78,9 +83,11 @@ Worker chạy bypass nên không hỏi quyền; giới hạn nằm ở brief (fi
 
 ```
 SKILL.md                  skill pm-herdr: cửa vào, hợp đồng pm-orchestrate, gọi thẳng dev, pane, Phase 0, bước flow.md → pane
-references/herdr-ops.md   vận hành Herdr: chờ theo sự kiện, plan mode worker, sự cố, quyền, dọn tự động cuối run, quota
+references/herdr-ops.md   vận hành Herdr: chờ theo sự kiện, plan gate, sự cố, quyền, dọn tự động cuối run
+references/providers.md   agy / codex / claude: cấu hình .howl/herdr.yaml, cờ khởi động, account, quota, fallback, nơi nạp skill, cách chờ
+scripts/wait_any.sh       chờ worker cho pane gốc codex / agy
 references/templates.md   brief + bảng ID theo vai, config.md, board.md
-assets/worker.md          giao thức worker chung (STATUS, plan mode, phạm vi, giới hạn an toàn)
+assets/worker.md          giao thức worker chung (STATUS, chỉ plan, phạm vi, giới hạn an toàn)
 CHANGELOG.md
 ```
 

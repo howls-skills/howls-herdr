@@ -2,6 +2,20 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [13.0.0] - 2026-10-12
+
+### Changed
+
+- **BREAKING:** pane gốc (PM) và worker chạy claude, codex hoặc agy. Provider theo vai, thứ tự fallback (mặc định agy > codex > claude), account và model theo tier nằm ở `<ROOT>/.howl/herdr.yaml` (Phase 0 tạo mặc định, track git), thay `FLASH_MODEL` / `PRO_MODEL` / `OPUS_MODEL` / `AGY_ACCOUNTS` / `CLAUDE_ACCOUNTS`. Hết quota xoay account bằng `hag` / `hcx` / `hcc`; hết mọi account → provider kế.
+- **BREAKING:** skill nạp native: bộ howls-team cài bằng `npx skills` (global hoặc project) cho cả ba provider, skill dự án `-x-` do pm-evolve sinh ở `.agents/skills` + symlink `.claude/skills`. Bỏ `skills.json` theo vai, `<TEAM>/home/`, `PLUGIN_ROOT_*`; mọi pane thấy skill của mọi vai, brief ghi đúng tên skill, `worker.md` cấm dùng skill vai khác. Phase 0 báo provider nào thiếu skill core kèm lệnh `npx skills add`.
+- **BREAKING:** plan gate dựa trên file, không bật plan mode của provider (bỏ `shift+tab`): prompt "CHỈ lập plan" → file plan `STATUS: PLAN_READY` → "Plan duyệt".
+- Nhãn pane `<role> - <provider> <model> - <account>`; bảng Panes thêm cột Provider.
+
+### Added
+
+- `references/providers.md`: cấu hình `.howl/herdr.yaml`, cờ khởi động, account, quota, fallback, nơi mỗi provider nạp skill (agy global qua `~/.gemini/config/skills.json`), cách chờ theo pane gốc.
+- `scripts/wait_any.sh`: pane gốc codex / agy chờ worker bằng một lệnh chặn (trả về worker đầu tiên có `STATUS:` mới, bị `blocked` hoặc `idle` thiếu STATUS; hết giờ in `timeout`). Pane gốc claude giữ cách chờ bằng lệnh nền.
+
 ## [12.3.0] - 2026-10-12
 
 ### Changed

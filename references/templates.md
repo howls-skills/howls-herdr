@@ -13,7 +13,7 @@ Mọi `<...>` thay bằng giá trị thật, đường dẫn tuyệt đối. `<T
 - Mục tiêu: <1 câu — ý định của user>
 - Việc: <task chép nguyên văn từ task plan | yêu cầu user nguyên văn (cửa c) | dòng batch bug giao | feature cần test>
 - SRS / design: <ROOT>/.howl/ba/srs/<slug>.md §<n> · <ROOT>/.howl/ba/design/<slug>.md §<n> | không có
-- Skill: <tên skill> (agy đã nạp theo vai; + override `<skill>-x-*` nếu có) · file: <SUITE>/skills/<skill>/SKILL.md
+- Skill: <tên skill> (agy đã nạp theo vai; + override `<skill>-x-*` nếu có) · file: <thư mục trong <TEAM>/skills.tsv>/<skill>/SKILL.md
 - Dự phòng: <chỉ khi skill thiếu: mục Fallback của pm-orchestrate cho vai này>
 - Điểm vào: <file:symbol PM đã khảo sát> (không bao giờ ghi cho tester)
 - App: <URL môi trường test | lệnh chạy local> (tester, devops)

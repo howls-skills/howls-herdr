@@ -3,7 +3,7 @@ name: pm-herdr
 description: 'Vai PM, kênh thực thi bằng pane Herdr cho pm-orchestrate — vai và workflow lấy từ pm-orchestrate (`## Roles`, `flow.md`); PM mở pane khi một bước cần vai (`ba`, `dev-k`, `tester-k`, `devops`), giao brief, duyệt plan worker, chờ theo sự kiện không polling, giữ pane ấm để tái dùng cho việc sau của cùng vai, đóng khi vai hết việc trong run; nhãn pane `<role> - <model> - <account>`; worker agy tự nạp skill của vai mình qua `.agents/skills.json`. Gọi thẳng dev ("dev làm X") → tuỳ chọn mời tester song song (test case từ SRS khi dev code, blackbox sau khi dev xong). Worker chạy agy bypass quyền với Gemini mới nhất theo số version trong `agy models` (dễ flash, vừa pro, khó opus plan rồi pro code; hết quota xoay account hag, rồi claude qua hcc). Kích hoạt khi nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "pm-herdr", "howls-herdr", "howls-herder", "giao cho team làm tính năng X", "gọi thẳng dev", "dev làm X", "giao dev". Yêu cầu HERDR_ENV=1 và skill herdr. Commands: none (invoke by name). Not for: SRS / design (ba-srs, ba-design), code (dev-implement), test (tester-run), deploy (devops-deploy), việc một agent làm được (pm-orchestrate).'
 argument-hint: <mô tả tính năng cần làm>
 metadata:
-  version: "12.2.0"
+  version: "12.3.0"
 ---
 
 # pm-herdr
@@ -88,7 +88,7 @@ Mỗi instance vai = một pane, worker đọc `<TEAM>/worker.md` + brief:
 | `tester-k` | `FLASH_MODEL` | cwd `<TEAM>/home/tester`, `--add-dir <ROOT>/.howl` (blackbox, không đọc source) |
 | `devops` | `PRO_MODEL` | pipe / deploy: cwd `<REPO>--devops`, `feat/<slug>-devops`, `--add-dir <ROOT>/.howl`; bước 6: cwd `<TEAM>/home/devops`, `--add-dir <ROOT>` |
 
-Skill theo vai: agy tự tìm `.agents/skills.json` từ cwd lên tới repo root. Mỗi cwd ở trên có `.agents/skills.json` trỏ vào `<SUITE>/skills` với `include_only` = tên chính xác các skill `<vai>-*` (core, override `<core>-x-*`, custom `<vai>-x-*`); agy chỉ nhận tên chính xác, không nhận regex / glob. Worker thấy name + description của skill vai mình và kích hoạt theo tên; không thấy skill vai khác.
+Skill theo vai: agy tự tìm `.agents/skills.json` từ cwd lên tới repo root. Mỗi cwd ở trên có `.agents/skills.json` trỏ thẳng vào thư mục cài skill (không chép): skill core từ plugin howls-* đang cài global (`installPath` trong `installed_plugins.json`, rồi `~/.claude/skills`, `~/.agents/skills`), skill dự án (override `<core>-x-*`, custom `<vai>-x-*`) từ `<ROOT>/.claude/skills`, `<ROOT>/.agents/skills`. `include_only` = tên chính xác các skill `<vai>-*` (agy không nhận regex / glob); bảng tên → thư mục ở `<TEAM>/skills.tsv`. Worker thấy name + description của skill vai mình và kích hoạt theo tên; không thấy skill vai khác.
 
 Cross review = một pane `dev-k` khác người code chạy `dev-review`.
 
@@ -99,7 +99,7 @@ Cross review = một pane `dev-k` khác người code chạy `dev-review`.
 
 ## 6. Nguyên tắc (bắt buộc)
 
-1. Chỉ dẫn dài → file brief trong `<TEAM>/briefs/` ([templates.md](references/templates.md) mục 1), prompt worker bằng MỘT câu trỏ tới file đó. Brief ghi đường dẫn tuyệt đối tới SRS §, design §, task, batch và SKILL.md trong `<TEAM>/suite/skills/` worker phải theo.
+1. Chỉ dẫn dài → file brief trong `<TEAM>/briefs/` ([templates.md](references/templates.md) mục 1), prompt worker bằng MỘT câu trỏ tới file đó. Brief ghi đường dẫn tuyệt đối tới SRS §, design §, task, batch và tên skill worker phải theo (kèm đường dẫn `SKILL.md` lấy từ `<TEAM>/skills.tsv`).
 2. Worker ghi kết quả vào file output trong brief, dòng cuối `STATUS: PLAN_READY | DONE | BLOCKED — <lý do> | NEED_INPUT — <câu hỏi>`; trên màn hình chỉ một dòng: đường dẫn file.
 3. **Không polling.** Mọi lần giao việc: `herdr agent prompt … --wait --timeout <AGENT_TIMEOUT_MS>` bằng Bash `run_in_background: true`; harness gọi bạn khi worker dừng hoặc hết timeout. Giữa chừng không `agent read/get/wait`, không `sleep` (herdr-ops.md mục 2).
 4. Plan gate theo tier: brief ghi code tier `hard`, chạm schema / public API / dependency, và `OPS-PIPE` → plan mode → worker ghi plan (`T-nn`: `<ROOT>/.howl/dev/plans/<ID>.md`; còn lại `<TEAM>/plans/<ID>.md`) → bạn duyệt hoặc trả sửa (herdr-ops.md mục 4). `T-nn` / `FIX-NN` tier `easy` / `medium` và brief còn lại → thực hiện ngay; an toàn dựa vào phạm vi file của brief + kiểm diff sau `DONE` (herdr-ops.md mục 4.5).
@@ -122,7 +122,7 @@ Cross review = một pane `dev-k` khác người code chạy `dev-review`.
 set -euo pipefail
 SKILL_DIR="<SKILL_DIR>"; SLUG="<slug>"
 ROOT=$(git rev-parse --show-toplevel); REPO=$(basename "$ROOT"); BASE=$(git branch --show-current)
-TEAM="$ROOT/.howl/herdr/$SLUG"; SUITE="$TEAM/suite"
+TEAM="$ROOT/.howl/herdr/$SLUG"
 
 # Model mới nhất theo số version (sort -V), không ghi cứng tên: gemini-4-* có thì tự thắng gemini-3.*
 MODELS=$(command agy models 2>/dev/null | awk '{print $1}')
@@ -135,42 +135,49 @@ OPUS_MODEL="<OPUS_MODEL nếu user đặt, không thì để trống>"
 [ -n "$OPUS_MODEL" ]  || OPUS_MODEL=$(echo "$MODELS" | grep -i opus | sort -V | tail -1 || true)
 [ -n "$FLASH_MODEL" ] && [ -n "$PRO_MODEL" ] && [ -n "$OPUS_MODEL" ] || { echo "MODEL rỗng: flash='$FLASH_MODEL' pro='$PRO_MODEL' opus='$OPUS_MODEL'"; exit 1; }
 
-mkdir -p "$TEAM"/{briefs,plans,reports,reviews} "$SUITE/skills"
+mkdir -p "$TEAM"/{briefs,plans,reports,reviews}
 EXCLUDE="$(git rev-parse --path-format=absolute --git-common-dir)/info/exclude"
 mkdir -p "$(dirname "$EXCLUDE")"
 grep -qxF '.howl/herdr/' "$EXCLUDE" 2>/dev/null || echo '.howl/herdr/' >> "$EXCLUDE"
 grep -qxF '/.agents/skills.json' "$EXCLUDE" 2>/dev/null || echo '/.agents/skills.json' >> "$EXCLUDE"
 
-# Worker (agy/claude ở pane khác) không nạp plugin: chép skill các vai vào <TEAM>/suite (đã --add-dir).
-# Gốc tìm: cache plugin cạnh skill này, cache plugin của Claude Code, skill cài thẳng.
-ROOTS=("$(dirname "$(dirname "$SKILL_DIR")")" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/cache" "$HOME/.claude/plugins/cache" "$HOME/.claude/skills" "$ROOT/.claude/skills" "$HOME/.agents/skills")
+# Skill theo vai, nạp trực tiếp (không chép). Thứ tự ưu tiên khi trùng tên:
+# plugin howls-* đang cài (installPath trong installed_plugins.json) → ~/.claude/skills → ~/.agents/skills → skill dự án <ROOT>/.claude/skills, <ROOT>/.agents/skills
+PJ="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/installed_plugins.json"
+SKDIRS=$( { [ -f "$PJ" ] && jq -r '.plugins|to_entries[]|select(.key|test("^howls-"))|.value[0].installPath+"/skills"' "$PJ"
+            printf '%s\n' "$HOME/.claude/skills" "$HOME/.agents/skills" "$ROOT/.claude/skills" "$ROOT/.agents/skills"; } )
+: > "$TEAM/skills.tsv"   # <tên skill> TAB <thư mục skills chứa nó>
+while IFS= read -r d; do
+  [ -d "$d" ] || continue
+  for s in "$d"/*/; do
+    n=$(basename "$s"); [ -f "$s/SKILL.md" ] || continue
+    case "$n" in ba-*|dev-*|tester-*|devops-*) ;; *) continue ;; esac
+    grep -q "^$n	" "$TEAM/skills.tsv" || printf '%s\t%s\n' "$n" "$d" >> "$TEAM/skills.tsv"
+  done
+done <<< "$SKDIRS"
 for s in ba-srs ba-design dev-codemap dev-implement dev-bugfix dev-review dev-docs \
          tester-testcase tester-run tester-evidence tester-report \
          devops-pipeline devops-deploy devops-release devops-monitor; do
-  f=$(find -L "${ROOTS[@]}" -maxdepth 6 -path "*/$s/SKILL.md" 2>/dev/null | sort -V | tail -1 || true)
-  if [ -n "$f" ]; then cp -RL "$(dirname "$f")" "$SUITE/skills/"; echo "skill $s: OK"; else echo "skill $s: thiếu → dự phòng"; fi
-  # skill gọi ${CLAUDE_PLUGIN_ROOT}/shared/... → chép shared/ của plugin đó
-  [ -n "$f" ] && [ -d "$(dirname "$(dirname "$(dirname "$f")")")/shared" ] && [ ! -d "$SUITE/shared" ] && cp -RL "$(dirname "$(dirname "$(dirname "$f")")")/shared" "$SUITE/" || true
+  grep -q "^$s	" "$TEAM/skills.tsv" || echo "skill $s: thiếu → dự phòng"
 done
-# Skill dự án của các vai (override <core>-x-*, custom <vai>-x-*; pm-evolve) — worker không đọc .claude/
-for d in "$ROOT"/.claude/skills/{ba,dev,tester,devops}-*/; do
-  [ -f "$d/SKILL.md" ] && cp -RL "$d" "$SUITE/skills/" && echo "project skill $(basename "$d"): OK" || true
-done
-
-# Skill theo vai cho agy: <TEAM>/home/<vai>/.agents/skills.json, include_only = tên chính xác (agy không nhận regex / glob)
+# <TEAM>/home/<vai>/.agents/skills.json: mỗi thư mục một entry, include_only = tên chính xác (agy không nhận regex / glob)
+# PLUGIN_ROOT_<vai> = plugin chứa skill core của vai → export CLAUDE_PLUGIN_ROOT trong pane (skill gọi ${CLAUDE_PLUGIN_ROOT}/shared, /skills/*/scripts)
+PR_LINES=""
 for r in ba dev tester devops; do
-  names=$(find "$SUITE/skills" -mindepth 1 -maxdepth 1 -name "$r-*" -exec basename {} \; | sort | jq -R . | jq -sc .)
   mkdir -p "$TEAM/home/$r/.agents"
-  [ "$names" = "[]" ] && { echo "home $r: không có skill"; continue; }
-  jq -n --arg p "$SUITE/skills" --argjson n "$names" '{entries:[{path:$p,include_only:$n}]}' > "$TEAM/home/$r/.agents/skills.json"
-  echo "home $r: $names"
+  json=$(awk -F'\t' -v p="$r-" 'index($1,p)==1' "$TEAM/skills.tsv" | jq -R 'split("\t")' | jq -sc 'group_by(.[1]) | {entries: map({path: .[0][1], include_only: map(.[0])})}')
+  [ "$(echo "$json" | jq '.entries|length')" = 0 ] && { echo "vai $r: không có skill"; continue; }
+  echo "$json" > "$TEAM/home/$r/.agents/skills.json"
+  echo "vai $r: $(echo "$json" | jq -c '[.entries[].include_only[]]')"
+  core=$(awk -F'\t' -v p="$r-" 'index($1,p)==1 && $1 !~ /-x-/ {print $2; exit}' "$TEAM/skills.tsv")
+  [ -n "$core" ] && PR_LINES="${PR_LINES}PLUGIN_ROOT_$r='$(dirname "$core")'"$'\n'
 done
 
 git switch -c "feat/$SLUG"
 P_PM="$HERDR_PANE_ID"; herdr pane rename "$P_PM" "pm - <model của bạn> - <account hcc | default>"
 
 sed -e "s|{{ROOT}}|$ROOT|g" -e "s|{{TEAM}}|$TEAM|g" -e "s|{{SLUG}}|$SLUG|g" -e "s|{{BASE}}|$BASE|g" \
-    -e "s|{{SUITE}}|$SUITE|g" "$SKILL_DIR/assets/worker.md" > "$TEAM/worker.md"
+    "$SKILL_DIR/assets/worker.md" > "$TEAM/worker.md"
 
 cat > "$TEAM/team.env" <<EOF
 SLUG='$SLUG'
@@ -178,18 +185,17 @@ ROOT='$ROOT'
 REPO='$REPO'
 BASE='$BASE'
 TEAM='$TEAM'
-SUITE='$SUITE'
 P_PM='$P_PM'
 FLASH_MODEL='$FLASH_MODEL'
 PRO_MODEL='$PRO_MODEL'
 OPUS_MODEL='$OPUS_MODEL'
-EOF
+${PR_LINES}EOF
 cat "$TEAM/team.env"; grep -l '{{' "$TEAM/worker.md" || echo "worker.md OK"
 ```
 
 Model rỗng, khối dừng giữa chừng, hoặc worker.md còn `{{` → dừng, báo user kèm output. Không chạy lại cả khối khi branch đã tạo. Skill thiếu → brief của vai đó ghi dòng `Dự phòng` theo mục Fallback của pm-orchestrate; ghi danh sách vào `## Decisions`.
 
-### 0.3 Viết `<TEAM>/config.md` và `<TEAM>/board.md` ([templates.md](references/templates.md) mục 2–3). Có ledger → `## Evidence` thêm `herdr models: flash <…> · pro <…> · opus <…>`, `next: herdr: …`. Báo user một dòng: đã khởi tạo, model, skill thiếu (nếu có), skill dự án đã chép.
+### 0.3 Viết `<TEAM>/config.md` và `<TEAM>/board.md` ([templates.md](references/templates.md) mục 2–3). Có ledger → `## Evidence` thêm `herdr models: flash <…> · pro <…> · opus <…>`, `next: herdr: …`. Báo user một dòng: đã khởi tạo, model, skill nạp theo vai (gồm skill dự án `-x-`), skill thiếu (nếu có).
 
 ### 0.4 Công thức "Mở pane cho một vai"
 
@@ -204,7 +210,7 @@ elif [ -f "<TEAM>/home/<role>/.agents/skills.json" ]; then mkdir -p "<dirname RO
 P=$(herdr pane split <ANCHOR> --direction <DIR> --cwd <thư mục làm việc của vai (§ 5)> --no-focus | jq -r '.result.pane.pane_id')
 echo "PANE=$P"
 # <acct>: account agy còn quota cho nhóm của <model> (herdr-ops.md mục 7)
-herdr pane run "$P" 'eval "$(hag env <acct>)"'
+herdr pane run "$P" 'eval "$(hag env <acct>)"; export CLAUDE_PLUGIN_ROOT=<PLUGIN_ROOT_<vai> trong team.env>'
 herdr pane rename "$P" "<name> - <model> - <acct>"
 herdr agent start <name> --kind agy --pane "$P" --timeout 90000 -- --model <model> --dangerously-skip-permissions --add-dir <cột "Làm việc ở" § 5>
 herdr agent read <name> --source visible --lines 6

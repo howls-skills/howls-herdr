@@ -29,7 +29,7 @@ Hợp đồng chi tiết chỉ nằm ở mục "Hợp đồng pm-orchestrate" c�
 - **Vòng đời**: mở khi bước cần; xong brief thì pane ở lại `idle`, việc sau của cùng vai, cùng model (task kế, fix, retest, report) giao cho chính pane đó, không cold start; đóng khi vai hết việc trong run.
 - **Plan gate theo tier**: chỉ task `hard`, chạm schema / public API / dependency và `OPS-PIPE` phải lập plan cho PM duyệt; task `easy` / `medium` làm ngay, PM kiểm diff sau khi xong.
 - **Model tự chọn** từ `agy models`: Gemini flash / pro có số version lớn nhất, bản opus; không ghi cứng tên model, đặt trong cấu hình để ghi đè. Hết quota đổi account agy bằng `hag`; mọi account agy hết thì worker chuyển sang `claude` (account chọn bằng `hcc`).
-- **Skill cho worker**: worker ở pane khác không nạp plugin, nên Phase 0 chép SKILL.md các skill của vai và skill dự án `.claude/skills/<vai>-*` vào `.howl/herdr/<slug>/suite/`, cùng giao thức chung `worker.md`. Mỗi pane agy có cwd chứa `.agents/skills.json` chỉ liệt kê skill của vai mình (`include_only` tên chính xác), nên agy tự nạp và kích hoạt skill theo vai; pane claude (fallback) đọc skill theo đường dẫn file trong brief.
+- **Skill cho worker**: agy không đọc plugin của Claude, nên mỗi pane agy có cwd chứa `.agents/skills.json` trỏ thẳng vào nơi cài skill (không chép): skill howls-team cài global (plugin howls-* đang cài, `~/.claude/skills`, `~/.agents/skills`) và skill dự án `<vai>-x-*` / `<core>-x-*` trong `.claude/skills`, `.agents/skills`. `include_only` chỉ liệt kê skill của vai (tên chính xác), nên PM chỉ định tên skill theo vai và agy tự nạp, kích hoạt; `CLAUDE_PLUGIN_ROOT` được export trong pane cho script của skill. Pane claude (fallback) tự nạp plugin global.
 
 Quy tắc vàng: mỗi worktree chỉ một agent ghi tại một thời điểm; task cùng wave không sửa chung file; một batch fix chỉ một dev ghi tại một thời điểm.
 
@@ -66,7 +66,8 @@ Sửa block "Cấu hình" trong [SKILL.md](SKILL.md) hoặc nói với PM: `DOC_
 .howl/herdr/<slug>/                                     của herdr, exclude khỏi git:
   team.env, config.md, board.md                         đường dẫn, model, pane, tác vụ nền, approvals, batch
   worker.md  briefs/  plans/  reports/  reviews/
-  suite/                                                bản chép skill các vai + skill dự án cho worker
+  skills.tsv                                            tên skill theo vai → thư mục cài
+  home/<vai>/.agents/skills.json                        skill agy nạp cho vai
 ```
 
 ## An toàn

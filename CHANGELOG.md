@@ -2,6 +2,17 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [12.3.0] - 2026-10-12
+
+### Changed
+
+- agy nạp skill trực tiếp từ nơi cài, không chép vào `suite/` nữa: `skills.json` của từng vai trỏ thẳng vào plugin howls-* đang cài global (`installPath` trong `installed_plugins.json`, rồi `~/.claude/skills`, `~/.agents/skills`) và skill dự án `-x-` trong `<ROOT>/.claude/skills`, `<ROOT>/.agents/skills`. Bảng tên → thư mục ở `<TEAM>/skills.tsv`; dòng `file:` của brief lấy từ đây.
+- Pane export `CLAUDE_PLUGIN_ROOT` theo plugin của vai (`PLUGIN_ROOT_<vai>` trong `team.env`) để script và `shared/` của skill chạy được trong agy.
+
+### Removed
+
+- Thư mục `<TEAM>/suite/` và placeholder `{{SUITE}}` của `worker.md`.
+
 ## [12.2.0] - 2026-10-12
 
 ### Added

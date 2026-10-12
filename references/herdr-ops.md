@@ -49,8 +49,8 @@ Khi lệnh nền thoát, xem exit code + output:
 - Herdr có thể báo `idle` khi agy hiện một kiểu hộp thoại nó chưa nhận diện. Idle mà thiếu file output → đọc màn hình.
 - Agent chết hoặc biến mất khỏi `herdr agent list`: đưa pane về shell prompt, `herdr agent start` lại cùng tên và pane với đúng `--kind` (agy | claude), account (env của pane còn giữ; pane mới thì `eval` lại theo mục 7) và flag `--model <model đang ghi ở bảng Panes> --dangerously-skip-permissions --add-dir <ROOT>/.howl` (pane đã mất → mở pane mới theo SKILL.md mục 0.4, đặt lại nhãn, cập nhật bảng Panes). Gửi lại `<TEAM>/worker.md` + brief hiện tại, ghi chú trên board (agent mới không nhớ ngữ cảnh cũ).
 - Tester `NEED_INPUT` vì thiếu tài khoản test → hỏi user, ghi `<ROOT>/.howl/tester/.env` quyền `0600`, thêm vào `.gitignore`, giao lại; đăng nhập lỗi / OTP / 2FA / captcha → nhờ user đăng nhập tay trên trình duyệt của pane đó.
-- Worker báo không có skill brief ghi (agy): kiểm `.agents/skills.json` ở cwd của pane có tên skill đó trong `include_only` (tên chính xác, không regex) và `<SUITE>/skills/<tên>/` tồn tại; sửa file rồi `agent start` lại (skill chỉ nạp lúc start). Gấp → prompt "Đọc <SUITE>/skills/<tên>/SKILL.md và làm theo".
-- agy không đọc được file trong `<ROOT>/.howl`: cách chính là `--add-dir <ROOT>/.howl` lúc start (kiểm lại flag). Vẫn lỗi → copy file cần thiết (`worker.md`, `config.md`, brief, SRS, design, plan, `suite/`…) vào `<worktree>/.howl/herdr/<slug>/` (exclude khỏi git như `<TEAM>`), dùng đường dẫn đó trong brief; bạn đọc output ở đó bằng đường dẫn tuyệt đối.
+- Worker báo không có skill brief ghi (agy): kiểm `.agents/skills.json` ở cwd của pane có tên skill đó trong `include_only` (tên chính xác, không regex) và `<thư mục>/<tên>/SKILL.md` tồn tại (`<TEAM>/skills.tsv`; plugin vừa nâng version → `installPath` đổi, chạy lại phần skill của khối 0.2); sửa file rồi `agent start` lại (skill chỉ nạp lúc start). Gấp → prompt "Đọc <đường dẫn SKILL.md> và làm theo".
+- agy không đọc được file trong `<ROOT>/.howl`: cách chính là `--add-dir <ROOT>/.howl` lúc start (kiểm lại flag). Vẫn lỗi → copy file cần thiết (`worker.md`, `config.md`, brief, SRS, design, plan…) vào `<worktree>/.howl/herdr/<slug>/` (exclude khỏi git như `<TEAM>`), dùng đường dẫn đó trong brief; bạn đọc output ở đó bằng đường dẫn tuyệt đối.
 
 ## 4. Plan mode của worker agy
 
@@ -134,7 +134,7 @@ Ghi mọi quyết định duyệt vào `## Approvals` của `board.md`.
 Nhóm quota agy (hết theo nhóm, không theo model): `FLASH_MODEL` / `PRO_MODEL` → "Gemini Models"; `OPUS_MODEL` → "Claude and GPT models". `hag quota [name]` in % **còn lại** (weekly, 5h) kèm giờ reset; `hcc quota [name]` in % **đã dùng** (5h, 7d) kèm giờ reset. Danh sách account: `AGY_ACCOUNTS` / `CLAUDE_ACCOUNTS` trong config, `auto` = `hag list` / `hcc list`.
 
 ### 7.1 Chọn account trước khi mở pane
-`hag quota` → lấy account đầu tiên (theo thứ tự `AGY_ACCOUNTS`) còn > 0% cả 5h lẫn weekly của nhóm cần → `herdr pane run "$P" 'eval "$(hag env <acct>)"'` rồi `agent start` (SKILL.md 0.4). Agent kế thừa env của shell pane.
+`hag quota` → lấy account đầu tiên (theo thứ tự `AGY_ACCOUNTS`) còn > 0% cả 5h lẫn weekly của nhóm cần → `herdr pane run "$P" 'eval "$(hag env <acct>)"; export CLAUDE_PLUGIN_ROOT=<PLUGIN_ROOT_<vai>>'` rồi `agent start` (SKILL.md 0.4). Agent kế thừa env của shell pane.
 
 ### 7.2 Hết quota giữa chừng
 Dấu hiệu: lệnh nền về `idle` / `blocked` mà file output thiếu `STATUS:`, màn hình báo quota / rate limit / resource exhausted.
@@ -144,7 +144,7 @@ Dấu hiệu: lệnh nền về `idle` / `blocked` mà file output thiếu `STAT
 4. Prompt nền "Đọc <TEAM>/worker.md, brief <TEAM>/briefs/<ID>.md[, plan đã duyệt <file plan của brief>], tiếp tục từ trạng thái worktree hiện tại, ghi output theo brief". Chưa có plan duyệt → bật plan mode trước (mục 4.1). Không reset worktree.
 
 ### 7.3 Fallback claude
-Mọi account agy hết nhóm cần → `hcc quota`, chọn account < 100% cả 5h và 7d → `herdr pane run <pane ID> 'eval "$(hcc env <acct>)"'` → `herdr agent start <name> --kind claude --pane <pane ID> --timeout 90000 -- --model <opus|sonnet> --dangerously-skip-permissions --add-dir <như pane agy>`, nhãn `<name> - <model> - <acct>`. Claude không đọc `.agents/skills.json`: worker theo dòng `file:` của brief để đọc skill.
+Mọi account agy hết nhóm cần → `hcc quota`, chọn account < 100% cả 5h và 7d → `herdr pane run <pane ID> 'eval "$(hcc env <acct>)"'` → `herdr agent start <name> --kind claude --pane <pane ID> --timeout 90000 -- --model <opus|sonnet> --dangerously-skip-permissions --add-dir <như pane agy>`, nhãn `<name> - <model> - <acct>`. Claude tự nạp plugin howls-* cài global và `.claude/skills` của dự án (không lọc theo vai); `worker.md` giữ ranh giới vai.
 - Model: plan task hard → `opus`; còn lại → `sonnet`.
 - Plan mode của claude cũng bật/tắt bằng `shift+tab` (mục 4.1).
 

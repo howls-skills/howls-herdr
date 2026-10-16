@@ -20,9 +20,9 @@ Hợp đồng chi tiết chỉ nằm ở mục "Hợp đồng pm-orchestrate" c�
 |---|---|---|
 | `pm` (pane gốc) | — | `<ROOT>`, `feat/<slug>` |
 | `ba` | medium | `<ROOT>` (ghi `.howl/ba/`) |
-| `dev-k` | theo tier task: easy · medium · hard (plan) → medium (code) | `<repo>--dev-k`, `feat/<slug>-dev-k` |
+| `dev-k` | theo tier task: easy · medium · hard (plan) → medium (code) | `<ROOT>/.howl/.wt/<slug>-dev-k`, `feat/<slug>-dev-k` |
 | `tester-k` | easy | `<ROOT>/.howl` — blackbox, không đọc source |
-| `devops` | medium | `<repo>--devops`, `feat/<slug>-devops` |
+| `devops` | medium | `<ROOT>/.howl/.wt/<slug>-devops`, `feat/<slug>-devops` |
 
 - **Provider**: pane gốc và worker chạy claude, codex hoặc agy. Provider theo vai, thứ tự fallback (mặc định agy > codex > claude), account và model theo tier nằm ở `.howl/herdr.yaml` (Phase 0 tạo mặc định). Hết quota đổi account bằng `hag` / `hcx` / `hcc`; hết mọi account → provider kế. Chi tiết: [references/providers.md](references/providers.md).
 - **Nhãn pane**: `<role> - <provider> <model> - <account>` (vd `dev-1 - agy gemini-3.5-pro - acc2`).
@@ -38,7 +38,7 @@ Quy tắc vàng: mỗi worktree chỉ một agent ghi tại một thời điểm
 
 - `herdr`, `jq`, `git` trên PATH; với mỗi provider dùng: CLI (`agy` / `codex` / `claude`) và tool account (`hag` / `hcx` / `hcc`).
 - Pane gốc (claude, codex hoặc agy) chạy **trong một pane của Herdr** (`HERDR_ENV=1`), skill `herdr` đã cài.
-- Repo git; `git status` sạch ngoài `.howl/`; chưa có nhánh `feat/<slug>*` hay thư mục `<repo>--*` trùng tên.
+- Repo git; `git status` sạch ngoài `.howl/`; chưa có nhánh `feat/<slug>*` hay thư mục `.howl/.wt/<slug>-*` trùng tên.
 
 ## Cài đặt
 
@@ -72,6 +72,7 @@ Provider theo vai, fallback, account, model theo tier: `.howl/herdr.yaml` ([refe
   worker.md  briefs/  plans/  reports/  reviews/
   skills.tsv                                            tên skill → SKILL.md dự phòng cho dòng file: của brief
 ```
+.howl/.wt/<slug>-dev-k, .howl/.wt/<slug>-devops           worktree của dev / devops, exclude khỏi git
 .howl/herdr.yaml                                        provider theo vai, fallback, account, model (track git)
 ```
 

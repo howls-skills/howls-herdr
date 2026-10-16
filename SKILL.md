@@ -3,7 +3,7 @@ name: pm-herdr
 description: 'Vai PM, kênh thực thi bằng pane Herdr cho pm-orchestrate — vai và workflow lấy từ pm-orchestrate (`## Roles`, `flow.md`); PM mở pane khi một bước cần vai (`ba`, `dev-k`, `tester-k`, `devops`), giao brief, duyệt plan worker, chờ theo sự kiện không polling, giữ pane ấm để tái dùng cho việc sau của cùng vai, đóng khi vai hết việc trong run; nhãn pane `<role> - <provider> <model> - <account>`. Pane gốc và worker chạy claude, codex hoặc agy; provider theo vai trong `.howl/herdr.yaml`, skill howls-team (cài bằng `npx skills`, global hoặc project) và skill dự án do pm-evolve sinh được mọi provider tự nạp. Gọi thẳng dev ("dev làm X") → tuỳ chọn mời tester song song (test case từ SRS khi dev code, blackbox sau khi dev xong). Worker chạy bypass quyền, model theo tier (dễ / vừa / khó: plan bằng model mạnh rồi code bằng model vừa); hết quota xoay account (hag, hcx, hcc), hết mọi account thì đổi provider theo thứ tự agy > codex > claude. Kích hoạt khi nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "pm-herdr", "howls-herdr", "howls-herder", "giao cho team làm tính năng X", "gọi thẳng dev", "dev làm X", "giao dev". Yêu cầu HERDR_ENV=1 và skill herdr. Commands: none (invoke by name). Not for: SRS / design (ba-srs, ba-design), code (dev-implement), test (tester-run), deploy (devops-deploy), việc một agent làm được (pm-orchestrate).'
 argument-hint: <mô tả tính năng cần làm>
 metadata:
-  version: "13.0.0"
+  version: "14.0.0"
 ---
 
 # pm-herdr
@@ -79,9 +79,9 @@ Mỗi instance vai = một pane, worker đọc `<TEAM>/worker.md` + brief:
 | Pane | Tier model | Làm việc ở (`--add-dir` với agy / claude) |
 |---|---|---|
 | `ba` | `medium` | `<ROOT>` (ghi `.howl/ba/`) |
-| `dev-k` | theo tier task: `easy` / `medium` / `hard` plan → `medium` code; review ≥ tier người code | code / fix: `<REPO>--dev-k`, `feat/<slug>-dev-k`, `--add-dir <ROOT>/.howl`; review và bước 6: `<ROOT>` |
+| `dev-k` | theo tier task: `easy` / `medium` / `hard` plan → `medium` code; review ≥ tier người code | code / fix: `<ROOT>/.howl/.wt/<slug>-dev-k`, `feat/<slug>-dev-k`, `--add-dir <ROOT>/.howl`; review và bước 6: `<ROOT>` |
 | `tester-k` | `easy` | `<ROOT>/.howl` (blackbox, không đọc source) |
-| `devops` | `medium` | pipe / deploy: `<REPO>--devops`, `feat/<slug>-devops`, `--add-dir <ROOT>/.howl`; bước 6: `<ROOT>` |
+| `devops` | `medium` | pipe / deploy: `<ROOT>/.howl/.wt/<slug>-devops`, `feat/<slug>-devops`, `--add-dir <ROOT>/.howl`; bước 6: `<ROOT>` |
 
 Provider của pane = `roles.<vai>` trong `.howl/herdr.yaml`; tier → model theo `models.<provider>`; account và fallback theo [providers.md](references/providers.md) mục 3.
 
@@ -91,7 +91,7 @@ Cross review = một pane `dev-k` khác người code chạy `dev-review`.
 
 - **Nhãn**: `<role> - <provider> <model> - <account>` (vd `dev-1 - agy gemini-3.5-pro - acc2`); pane gốc `pm - <provider> <model> - <account>`. Cờ khởi động theo provider: [providers.md](references/providers.md) mục 2.
 - **Tier** (cột `Tier` của task plan; cửa (c) bạn tự xếp): `hard` = xuyên module, data model, public API, bảo mật, concurrency, thuật toán không có khuôn mẫu trong repo; `medium` = logic mới trong một module hoặc có khuôn mẫu sẵn; `easy` = sửa nhỏ, cơ học.
-- **Vòng đời**: mở khi bước cần (0.4) → giao brief → `DONE` đã kiểm (diff / merge / output) → pane ở lại `idle` → việc sau của cùng vai, cùng cwd (task kế cùng model, fix batch của task nó code, retest, report) giao cho chính pane đó: không cold start, worker còn ngữ cảnh. Brief vẫn tự đủ (agent có thể đã chết). Mở pane mới chỉ khi: pane cùng vai đều bận, cần model / provider khác (tier khác, cross review ≠ người code, leo tier, fallback provider), hoặc agent chết. Đóng (herdr-ops.md mục 6) khi vai hết việc trong run: `ba` sau Gate 1, `dev-k` / `tester-k` / `devops` cuối run (hoặc khi task plan còn lại không có việc cho model của pane). Worktree `<REPO>--dev-k` gắn với pane `dev-k`; brief sau vẫn có bước "Chuẩn bị: `git merge feat/<slug>`".
+- **Vòng đời**: mở khi bước cần (0.4) → giao brief → `DONE` đã kiểm (diff / merge / output) → pane ở lại `idle` → việc sau của cùng vai, cùng cwd (task kế cùng model, fix batch của task nó code, retest, report) giao cho chính pane đó: không cold start, worker còn ngữ cảnh. Brief vẫn tự đủ (agent có thể đã chết). Mở pane mới chỉ khi: pane cùng vai đều bận, cần model / provider khác (tier khác, cross review ≠ người code, leo tier, fallback provider), hoặc agent chết. Đóng (herdr-ops.md mục 6) khi vai hết việc trong run: `ba` sau Gate 1, `dev-k` / `tester-k` / `devops` cuối run (hoặc khi task plan còn lại không có việc cho model của pane). Worktree `<ROOT>/.howl/.wt/<slug>-dev-k` gắn với pane `dev-k`; brief sau vẫn có bước "Chuẩn bị: `git merge feat/<slug>`".
 - **Quy tắc vàng**: mỗi worktree chỉ MỘT agent ghi tại một thời điểm; task cùng wave không sửa chung file; một batch fix chỉ một dev ghi tại một thời điểm. Task độc lập cùng wave → song song tới `MAX_PARALLEL_DEVS`; module tách biệt → mỗi module một `tester-k`, tới `MAX_PARALLEL_TESTERS`.
 
 ## 6. Nguyên tắc (bắt buộc)
@@ -111,7 +111,7 @@ Cross review = một pane `dev-k` khác người code chạy `dev-review`.
 ### 0.1 Kiểm tra
 - `HERDR_ENV` phải bằng `1`; có đủ `jq`, `git`, `herdr`. Mỗi provider trong `.howl/herdr.yaml` (`roles` + `fallback`) cần CLI của nó (`agy` / `codex` / `claude`) và tool account (`hag` / `hcx` / `hcc`); provider thiếu CLI → bỏ khỏi fallback, ghi `## Decisions`; vai trỏ tới provider thiếu → hỏi user.
 - `git status --short` không có gì ngoài `.howl/`; có → hỏi user (commit hay stash).
-- `<TEAM>/board.md` đã có → hỏi user: tiếp tục (đọc board + `team.env` + ledger, đối chiếu bảng Panes với `herdr agent list`, làm tiếp từ `next:`, bỏ 0.2–0.3) hay đổi slug. Nhánh `feat/<slug>*` hoặc thư mục `<REPO>--*` đã có → dừng, hỏi user, không tự xoá.
+- `<TEAM>/board.md` đã có → hỏi user: tiếp tục (đọc board + `team.env` + ledger, đối chiếu bảng Panes với `herdr agent list`, làm tiếp từ `next:`, bỏ 0.2–0.3) hay đổi slug. Nhánh `feat/<slug>*` hoặc thư mục `.howl/.wt/<slug>-*` đã có → dừng, hỏi user, không tự xoá.
 
 ### 0.2 Branch, cấu hình provider, skill, worker.md (MỘT lệnh Bash; chưa mở pane worker)
 
@@ -125,6 +125,7 @@ mkdir -p "$TEAM"/{briefs,plans,reports,reviews}
 EXCLUDE="$(git rev-parse --path-format=absolute --git-common-dir)/info/exclude"
 mkdir -p "$(dirname "$EXCLUDE")"
 grep -qxF '.howl/herdr/' "$EXCLUDE" 2>/dev/null || echo '.howl/herdr/' >> "$EXCLUDE"
+grep -qxF '.howl/.wt/' "$EXCLUDE" 2>/dev/null || echo '.howl/.wt/' >> "$EXCLUDE"
 
 # Provider theo vai: chưa có .howl/herdr.yaml → mặc định (providers.md mục 1)
 [ -f "$CFG" ] || { awk '/^```yaml$/{f=1;next} /^```$/{if(f)exit} f' "$SKILL_DIR/references/providers.md" > "$CFG"; echo "đã tạo $CFG (mặc định)"; }
@@ -185,8 +186,8 @@ Khối dừng giữa chừng hoặc worker.md còn `{{` → dừng, báo user k�
 
 ```bash
 set -euo pipefail
-# dev-k / devops: tạo worktree nếu chưa có (<WT> = <REPO>--dev-k | <REPO>--devops, nhánh feat/<slug>-dev-k | feat/<slug>-devops)
-[ -d "<dirname ROOT>/<WT>" ] || git -C <ROOT> worktree add -b "<nhánh>" "<dirname ROOT>/<WT>" "feat/<slug>"
+# dev-k / devops: tạo worktree nếu chưa có (<WT> = <ROOT>/.howl/.wt/<slug>-dev-k | <ROOT>/.howl/.wt/<slug>-devops, nhánh feat/<slug>-dev-k | feat/<slug>-devops)
+[ -d "<WT>" ] || git -C <ROOT> worktree add -b "<nhánh>" "<WT>" "feat/<slug>"
 # ANCHOR: chưa có pane team nào đang mở → <P_PM>, DIR=right; đã có → pane team mở gần nhất, DIR=down
 P=$(herdr pane split <ANCHOR> --direction <DIR> --cwd <thư mục làm việc của vai (§ 5)> --no-focus | jq -r '.result.pane.pane_id')
 echo "PANE=$P"

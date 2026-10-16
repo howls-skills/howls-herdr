@@ -69,7 +69,7 @@ printf '{"entries":[{"path":"%s/.agents/skills"}]}\n' "$HOME" > ~/.gemini/config
 
 `~/.gemini/config` dùng chung cho mọi account `hag`; `~/.claude/skills` dùng chung qua `hcc`; `~/.codex/skills` dùng chung qua `hcx`.
 
-Skill dự án do `pm-evolve` sinh (`<core>-x-*`, `<vai>-x-*`): bản gốc `<repo>/.agents/skills/<tên>/` + symlink `<repo>/.claude/skills/<tên>` → cả ba provider tự nạp. Worktree `<REPO>--dev-k` checkout cùng hai thư mục này.
+Skill dự án do `pm-evolve` sinh (`<core>-x-*`, `<vai>-x-*`): bản gốc `<repo>/.agents/skills/<tên>/` + symlink `<repo>/.claude/skills/<tên>` → cả ba provider tự nạp. Worktree `<ROOT>/.howl/.wt/<slug>-dev-k` checkout cùng hai thư mục này.
 
 Mọi pane thấy toàn bộ skill howls-team (không lọc theo vai): brief ghi đúng tên skill của vai, `worker.md` cấm dùng skill vai khác.
 

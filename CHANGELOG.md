@@ -2,6 +2,12 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [14.0.0] - 2026-10-16
+
+### Changed
+
+- **BREAKING:** worktree `dev-k` / `devops` tạo trong `<ROOT>/.howl/.wt/<slug>-dev-k` / `<slug>-devops` thay vì ngang hàng project (`<repo>--dev-k` / `<repo>--devops`); Phase 0 thêm `.howl/.wt/` vào `info/exclude`.
+
 ## [13.0.0] - 2026-10-12
 
 ### Changed

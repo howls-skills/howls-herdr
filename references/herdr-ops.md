@@ -54,6 +54,7 @@ Khi lệnh nền thoát, xem exit code + output:
 - Tester `NEED_INPUT` vì thiếu tài khoản test → hỏi user, ghi `<ROOT>/.howl/tester/.env` quyền `0600`, thêm vào `.gitignore`, giao lại; đăng nhập lỗi / OTP / 2FA / captcha → nhờ user đăng nhập tay trên trình duyệt của pane đó.
 - Worker báo không có skill brief ghi: skill chưa cài cho provider đó (providers.md mục 4) → prompt "Đọc <đường dẫn file: của brief> và làm theo"; báo user lệnh `npx skills add … -a <agent>` (skill chỉ nạp lúc start, cài xong phải `agent start` lại).
 - agy không đọc được file trong `<ROOT>/.howl`: cách chính là `--add-dir <ROOT>/.howl` lúc start (kiểm lại flag). Vẫn lỗi → copy file cần thiết (`worker.md`, `config.md`, brief, SRS, design, plan…) vào `<worktree>/.howl/herdr/<slug>/` (exclude khỏi git như `<TEAM>`), dùng đường dẫn đó trong brief; bạn đọc output ở đó bằng đường dẫn tuyệt đối.
+- Lint / test / grep chạy ở `<ROOT>` quét cả `.howl/.wt/` (vd test trùng) → chạy lệnh trong worktree; cần sửa ignore của tool → hỏi user.
 
 ## 4. Plan gate (dựa trên file)
 
@@ -91,7 +92,7 @@ Không có hộp thoại nào chặn một lệnh sai trước khi nó chạy: g
 Skill `herdr` mặc định yêu cầu hỏi user trước khi trả lời mọi hộp thoại của agent khác. Danh sách "ĐƯỢC tự duyệt" dưới đây là uỷ quyền tường minh của user cho vai PM, chỉ ghi đè mặc định đó trong đúng phạm vi liệt kê.
 
 Bạn ĐƯỢC tự duyệt:
-- Trust thư mục `<ROOT>`, `<ROOT>/.howl`, `<REPO>--dev-k`, `<REPO>--devops` (và `<ROOT>/.howl` qua `--add-dir`).
+- Trust thư mục `<ROOT>`, `<ROOT>/.howl`, `<ROOT>/.howl/.wt/<slug>-dev-k`, `<ROOT>/.howl/.wt/<slug>-devops` (và `<ROOT>/.howl` qua `--add-dir`).
 - Deploy lên môi trường **test** và gọi app test (Playwright / HTTP) khi Gate 1 bật DevOps / Tester, đúng `envs.test` của `.howl/config.yaml`.
 - Plan của worker đạt đủ tiêu chí mục 4.3.
 - Hộp thoại quyền hiếm gặp phát sinh (agy bypass thường không hỏi): đọc/tìm file trong dự án; tạo/sửa file trong phạm vi brief và trong `<TEAM>`; chạy test, lint, typecheck, build, formatter; `git status/diff/log/add/commit`; `git merge` giữa các nhánh `feat/<slug>*`; cài dependency đúng lockfile hiện có mà không sửa lockfile (vd `npm ci`, `pnpm install --frozen-lockfile`).
@@ -114,7 +115,7 @@ Ghi mọi quyết định duyệt vào `## Approvals` của `board.md`.
 - **Vai hết việc trong run** (`ba` sau Gate 1; pane mà task plan còn lại không có việc cho model của nó): bước 1–2 cho riêng pane đó. Worktree giữ lại cho pane cùng slot sau.
 - **Cuối run** (tự động, sau khi merge nhánh phụ cuối bước 4 xanh; merge lỗi → không dọn): cả mục. Dùng giá trị thật từ `<TEAM>/team.env` và `board.md`:
 
-1. `git -C <wt> status --short` cho từng `<REPO>--dev-k` và `<REPO>--devops`. Còn thay đổi chưa commit → báo user, bỏ qua worktree đó.
+1. `git -C <wt> status --short` cho từng `<ROOT>/.howl/.wt/<slug>-dev-k` và `<ROOT>/.howl/.wt/<slug>-devops`. Còn thay đổi chưa commit → báo user, bỏ qua worktree đó.
 2. Pane còn ghi `open` trong bảng Panes → đóng đúng các pane đó, không đụng pane khác (đóng pane là kết thúc agent bên trong), đánh `closed` ở bảng Panes:
    ```bash
    herdr pane close <pane ID>

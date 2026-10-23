@@ -2,6 +2,13 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [14.0.1] - 2026-10-23
+
+### Fixed
+
+- `worker.md`: worker phải đọc toàn bộ `SKILL.md` core của skill brief ghi (qua tên hoặc dòng `file:`) trước override `-x-`, ghi dòng `skills:` trong output — agy thấy tên skill nhưng không tự nạp nội dung, trước đây chỉ đọc override.
+- PM không nhận output thiếu dòng `skills:` / thiếu core, prompt lại chính pane.
+
 ## [14.0.0] - 2026-10-16
 
 ### Changed

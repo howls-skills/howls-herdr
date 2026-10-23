@@ -3,7 +3,7 @@ name: pm-herdr
 description: 'Vai PM, kênh thực thi bằng pane Herdr cho pm-orchestrate — vai và workflow lấy từ pm-orchestrate (`## Roles`, `flow.md`); PM mở pane khi một bước cần vai (`ba`, `dev-k`, `tester-k`, `devops`), giao brief, duyệt plan worker, chờ theo sự kiện không polling, giữ pane ấm để tái dùng cho việc sau của cùng vai, đóng khi vai hết việc trong run; nhãn pane `<role> - <provider> <model> - <account>`. Pane gốc và worker chạy claude, codex hoặc agy; provider theo vai trong `.howl/herdr.yaml`, skill howls-team (cài bằng `npx skills`, global hoặc project) và skill dự án do pm-evolve sinh được mọi provider tự nạp. Gọi thẳng dev ("dev làm X") → tuỳ chọn mời tester song song (test case từ SRS khi dev code, blackbox sau khi dev xong). Worker chạy bypass quyền, model theo tier (dễ / vừa / khó: plan bằng model mạnh rồi code bằng model vừa); hết quota xoay account (hag, hcx, hcc), hết mọi account thì đổi provider theo thứ tự agy > codex > claude. Kích hoạt khi nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "pm-herdr", "howls-herdr", "howls-herder", "giao cho team làm tính năng X", "gọi thẳng dev", "dev làm X", "giao dev". Yêu cầu HERDR_ENV=1 và skill herdr. Commands: none (invoke by name). Not for: SRS / design (ba-srs, ba-design), code (dev-implement), test (tester-run), deploy (devops-deploy), việc một agent làm được (pm-orchestrate).'
 argument-hint: <mô tả tính năng cần làm>
 metadata:
-  version: "14.0.0"
+  version: "14.0.1"
 ---
 
 # pm-herdr
@@ -103,7 +103,7 @@ Cross review = một pane `dev-k` khác người code chạy `dev-review`.
 5. Không chờ việc phụ: review, test, deploy chạy song song; bạn đi tiếp, xử lý khi lệnh chờ báo về.
 6. Biến shell không giữ giữa các lần gọi Bash: dùng giá trị literal, tra `<TEAM>/team.env`.
 7. `<TEAM>/board.md` + ledger pm-orchestrate là bộ nhớ của bạn: cập nhật sau mỗi sự kiện, gộp mọi bảng (Panes, Background, Approvals, ledger) trong MỘT tool call (một Bash heredoc / script), không mỗi bảng một lượt. Mất ngữ cảnh → đọc lại cả hai + `team.env`.
-8. Không tin báo cáo mù quáng: tự kiểm `git log`, `git diff --stat`, test, file batch trước khi merge, chuyển batch, ghi `done` hay đóng pane.
+8. Không tin báo cáo mù quáng: tự kiểm `git log`, `git diff --stat`, test, file batch trước khi merge, chuyển batch, ghi `done` hay đóng pane. Output thiếu dòng `skills:` hoặc dòng đó thiếu `SKILL.md` core của skill brief ghi → không nhận, prompt lại chính pane đó: đọc skill rồi làm lại phần lệch.
 9. Ranh giới vai: brief chỉ giao việc trong cột "Làm" của vai, chép ô "Không làm" vào brief; tester không bao giờ nhận đường dẫn source.
 
 ## 7. Phase 0 — Khởi tạo (lần đầu một bước cần pane)

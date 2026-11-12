@@ -3,7 +3,7 @@ name: pm-herdr
 description: 'Vai PM, kênh thực thi bằng pane Herdr cho pm-orchestrate — vai và workflow lấy từ pm-orchestrate (`## Roles`, `flow.md`); PM mở pane khi một bước cần vai (`ba`, `dev-k`, `tester-k`, `devops`), giao brief, duyệt plan worker, chờ theo sự kiện không polling, giữ pane ấm để tái dùng cho việc sau của cùng vai, đóng khi vai hết việc trong run; nhãn pane `<role> - <provider> <model> - <account>`. Pane gốc và worker chạy claude, codex hoặc agy; mọi vai dùng chung thứ tự provider agy > codex > claude trong `.howl/herdr.yaml` (chỉ đổi provider khi mọi account của provider hiện tại hết quota), skill howls-team (cài bằng `npx skills`, global hoặc project) và skill dự án do pm-evolve sinh được mọi provider tự nạp. Gọi thẳng dev ("dev làm X") → tuỳ chọn mời tester song song (test case từ SRS khi dev code, blackbox sau khi dev xong). Worker chạy bypass quyền, model theo tier (agy: dễ / vừa dùng Gemini, plan task khó và vai BA dùng opus / sonnet rồi code bằng Gemini); hết quota xoay account (hag, hcx, hcc), hết mọi account thì đổi provider theo thứ tự agy > codex > claude. Kích hoạt khi nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "pm-herdr", "howls-herdr", "howls-herder", "giao cho team làm tính năng X", "gọi thẳng dev", "dev làm X", "giao dev". Yêu cầu HERDR_ENV=1 và skill herdr. Commands: none (invoke by name). Not for: SRS / design (ba-srs, ba-design), code (dev-implement), test (tester-run), deploy (devops-deploy), việc một agent làm được (pm-orchestrate).'
 argument-hint: <mô tả tính năng cần làm>
 metadata:
-  version: "15.1.0"
+  version: "15.1.1"
 ---
 
 # pm-herdr
@@ -153,7 +153,7 @@ CLAUDE_P=$( [ -f "$PJ" ] && jq -r '.plugins|to_entries[]|select(.key|test("^howl
 for p in agy codex claude; do
   case $p in
     agy)    dirs="$ROOT/.agents/skills $AGY_G" ;;
-    codex)  dirs="$ROOT/.agents/skills ${CODEX_HOME:-$HOME/.codex}/skills" ;;
+    codex)  dirs="$ROOT/.agents/skills $HOME/.agents/skills ${CODEX_HOME:-$HOME/.codex}/skills" ;;
     claude) dirs="$ROOT/.claude/skills ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills $CLAUDE_P" ;;
   esac
   miss=""

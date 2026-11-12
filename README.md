@@ -8,7 +8,7 @@ Task một agent tự làm được → dùng `pm-orchestrate` thường; chỉ 
 
 ## Cửa vào
 
-- **pm-orchestrate chọn `executor: pm-herdr`** (run M/L, `HERDR_ENV=1`, chọn ngay sau bước 0): mọi bước giao vai — BA viết SRS + design, Dev / Tester / DevOps ở bước 3–4, `tester-report`, `dev-docs`, `devops-release` — chạy bằng pane thay vì subagent. Gate, ledger theo pm-orchestrate; hết bước 4 trả khối `### Return — herdr <slug>`.
+- **User chọn `executor: pm-herdr`** ở câu hỏi executor của pm-orchestrate (mỗi run đều hỏi; cần `HERDR_ENV=1`): mọi bước giao vai — BA viết SRS + design, Dev / Tester / DevOps ở bước 3–4, `tester-report`, `dev-docs`, `devops-release` — chạy bằng pane thay vì subagent. Gate, ledger theo pm-orchestrate; hết bước 4 trả khối `### Return — herdr <slug>`.
 - **"làm PM", "điều phối team", "howls-herdr"** → nạp `pm-orchestrate` với `executor: pm-herdr`.
 - **Gọi thẳng dev** ("dev làm X", "giao dev…"): không SRS + task khó → chuyển cho `pm-orchestrate` chạy full workflow; còn lại hỏi một câu "Thêm tester song song?". Có tester: tester viết test case từ SRS (không SRS → từ yêu cầu, `source: request`) trong lúc dev code, chạy blackbox sau khi dev xong + merge; bug → `FIX-NN` cho chính pane dev → `RETEST-NN` cho chính pane tester.
 
@@ -24,8 +24,8 @@ Hợp đồng chi tiết chỉ nằm ở mục "Hợp đồng pm-orchestrate" c�
 | `tester-k` | easy | `<ROOT>/.howl` — blackbox, không đọc source |
 | `devops` | medium | `<ROOT>/.howl/.wt/<slug>-devops`, `feat/<slug>-devops` |
 
-- **Provider**: pane gốc và worker chạy claude, codex hoặc agy. Provider theo vai, thứ tự fallback (mặc định agy > codex > claude), account và model theo tier nằm ở `.howl/herdr.yaml` (Phase 0 tạo mặc định). Hết quota đổi account bằng `hag` / `hcx` / `hcc`; hết mọi account → provider kế. Chi tiết: [references/providers.md](references/providers.md).
-- **Nhãn pane**: `<role> - <provider> <model> - <account>` (vd `dev-1 - agy gemini-3.5-pro - acc2`).
+- **Provider**: pane gốc và worker chạy claude, codex hoặc agy. Mọi vai, mọi task dùng chung thứ tự provider agy > codex > claude; chỉ sang provider kế khi mọi account của provider hiện tại hết quota. agy: task dễ / vừa dùng Gemini 3.8, plan task khó dùng opus → sonnet (hết quota mới về Gemini 3.8). Thứ tự, account và model theo tier nằm ở `.howl/herdr.yaml` (Phase 0 tạo mặc định). Hết quota đổi account bằng `hag` / `hcx` / `hcc`; hết mọi account → provider kế. Chi tiết: [references/providers.md](references/providers.md).
+- **Nhãn pane**: `<role> - <provider> <model> - <account>` (vd `dev-1 - agy gemini-3.8-flash-high - backup1`).
 - **Cross review**: một pane `dev-k` khác người code chạy `dev-review`.
 - **Vòng đời**: mở khi bước cần; xong brief thì pane ở lại `idle`, việc sau của cùng vai, cùng provider + model (task kế, fix, retest, report) giao cho chính pane đó, không cold start; đóng khi vai hết việc trong run.
 - **Plan gate theo tier, dựa trên file**: chỉ task `hard`, chạm schema / public API / dependency và `OPS-PIPE` phải lập plan cho PM duyệt (prompt "CHỈ lập plan", không bật plan mode của provider); task `easy` / `medium` làm ngay, PM kiểm diff sau khi xong.
@@ -57,7 +57,7 @@ for p in howls-herdr howls-pm howls-ba howls-dev howls-tester howls-devops; do c
 
 ## Cấu hình
 
-Provider theo vai, fallback, account, model theo tier: `.howl/herdr.yaml` ([references/providers.md](references/providers.md) mục 1). Còn lại sửa block "Cấu hình" trong [SKILL.md](SKILL.md) hoặc nói với PM: `DOC_LANG`, `MAX_PARALLEL_DEVS` (3), `MAX_PARALLEL_TESTERS` (2), `MAX_PLAN_ROUNDS` (2), `AGENT_TIMEOUT_MS` (20 phút). Mức tester và devops lấy từ khối `## Team` của task plan. Lệnh lint / typecheck / build / test / coverage và môi trường test lấy từ `.howl/config.yaml` (`commands:`, `envs:`) hoặc từ repo.
+Thứ tự provider, account, model theo tier: `.howl/herdr.yaml` ([references/providers.md](references/providers.md) mục 1). Còn lại sửa block "Cấu hình" trong [SKILL.md](SKILL.md) hoặc nói với PM: `DOC_LANG`, `MAX_PARALLEL_DEVS` (3), `MAX_PARALLEL_TESTERS` (2), `MAX_PLAN_ROUNDS` (2), `AGENT_TIMEOUT_MS` (20 phút). Mức tester và devops lấy từ khối `## Team` của task plan. Lệnh lint / typecheck / build / test / coverage và môi trường test lấy từ `.howl/config.yaml` (`commands:`, `envs:`) hoặc từ repo.
 
 ## File trong dự án
 
@@ -73,7 +73,7 @@ Provider theo vai, fallback, account, model theo tier: `.howl/herdr.yaml` ([refe
   skills.tsv                                            tên skill → SKILL.md dự phòng cho dòng file: của brief
 ```
 .howl/.wt/<slug>-dev-k, .howl/.wt/<slug>-devops           worktree của dev / devops, exclude khỏi git
-.howl/herdr.yaml                                        provider theo vai, fallback, account, model (track git)
+.howl/herdr.yaml                                        thứ tự provider, account, model (track git)
 ```
 
 ## An toàn

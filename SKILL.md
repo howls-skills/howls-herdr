@@ -1,9 +1,9 @@
 ---
 name: pm-herdr
-description: 'Vai PM, kênh thực thi bằng pane Herdr cho pm-orchestrate — vai và workflow lấy từ pm-orchestrate (`## Roles`, `flow.md`); PM mở pane khi một bước cần vai (`ba`, `dev-k`, `tester-k`, `devops`), giao brief, duyệt plan worker, chờ theo sự kiện không polling, giữ pane ấm để tái dùng cho việc sau của cùng vai, đóng khi vai hết việc trong run; nhãn pane `<role> - <provider> <model> - <account>`. Pane gốc và worker chạy claude, codex hoặc agy; provider theo vai trong `.howl/herdr.yaml`, skill howls-team (cài bằng `npx skills`, global hoặc project) và skill dự án do pm-evolve sinh được mọi provider tự nạp. Gọi thẳng dev ("dev làm X") → tuỳ chọn mời tester song song (test case từ SRS khi dev code, blackbox sau khi dev xong). Worker chạy bypass quyền, model theo tier (dễ / vừa / khó: plan bằng model mạnh rồi code bằng model vừa); hết quota xoay account (hag, hcx, hcc), hết mọi account thì đổi provider theo thứ tự agy > codex > claude. Kích hoạt khi nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "pm-herdr", "howls-herdr", "howls-herder", "giao cho team làm tính năng X", "gọi thẳng dev", "dev làm X", "giao dev". Yêu cầu HERDR_ENV=1 và skill herdr. Commands: none (invoke by name). Not for: SRS / design (ba-srs, ba-design), code (dev-implement), test (tester-run), deploy (devops-deploy), việc một agent làm được (pm-orchestrate).'
+description: 'Vai PM, kênh thực thi bằng pane Herdr cho pm-orchestrate — vai và workflow lấy từ pm-orchestrate (`## Roles`, `flow.md`); PM mở pane khi một bước cần vai (`ba`, `dev-k`, `tester-k`, `devops`), giao brief, duyệt plan worker, chờ theo sự kiện không polling, giữ pane ấm để tái dùng cho việc sau của cùng vai, đóng khi vai hết việc trong run; nhãn pane `<role> - <provider> <model> - <account>`. Pane gốc và worker chạy claude, codex hoặc agy; mọi vai dùng chung thứ tự provider agy > codex > claude trong `.howl/herdr.yaml` (chỉ đổi provider khi mọi account của provider hiện tại hết quota), skill howls-team (cài bằng `npx skills`, global hoặc project) và skill dự án do pm-evolve sinh được mọi provider tự nạp. Gọi thẳng dev ("dev làm X") → tuỳ chọn mời tester song song (test case từ SRS khi dev code, blackbox sau khi dev xong). Worker chạy bypass quyền, model theo tier (agy: dễ / vừa dùng Gemini, plan task khó dùng opus / sonnet rồi code bằng Gemini); hết quota xoay account (hag, hcx, hcc), hết mọi account thì đổi provider theo thứ tự agy > codex > claude. Kích hoạt khi nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "pm-herdr", "howls-herdr", "howls-herder", "giao cho team làm tính năng X", "gọi thẳng dev", "dev làm X", "giao dev". Yêu cầu HERDR_ENV=1 và skill herdr. Commands: none (invoke by name). Not for: SRS / design (ba-srs, ba-design), code (dev-implement), test (tester-run), deploy (devops-deploy), việc một agent làm được (pm-orchestrate).'
 argument-hint: <mô tả tính năng cần làm>
 metadata:
-  version: "14.0.1"
+  version: "15.0.0"
 ---
 
 # pm-herdr
@@ -38,7 +38,7 @@ Nơi duy nhất định nghĩa cách `pm-orchestrate` dùng pm-herdr ("pm-orches
 
 | | |
 |---|---|
-| Điều kiện | `pm-herdr` có cài, `HERDR_ENV=1`, run M/L, `executor: pm-herdr` chọn ngay sau bước 0 (Gate 1 ghi lại trong khối `## Team` của plan: `tester: off\|happy\|normal\|carefully · devops: on\|off · executor: pm-herdr`) |
+| Điều kiện | `pm-herdr` có cài, `HERDR_ENV=1`, run M/L, user chọn `executor: pm-herdr` ở câu hỏi bước 0.7 của pm-orchestrate (Gate 1 ghi lại trong khối `## Team` của plan: `tester: off\|happy\|normal\|carefully · devops: on\|off · executor: pm-herdr`) |
 | Đầu vào | `<slug>`; sau Gate 1: task plan `.howl/pm/plans/<slug>.md` (task, tier, wave, phụ thuộc, feature), SRS `.howl/ba/srs/<slug>.md`, design `.howl/ba/design/<slug>.md`, ledger `.howl/pm/runs/<slug>.md` |
 | pm-herdr làm | Từ bước 1: mỗi bước giao vai → pane theo § 8. Việc PM (task plan, gate, phân loại finding, ledger) vẫn theo pm-orchestrate trên pane gốc |
 | Ghi ledger | Theo `run-state.md`: task `doing (<nhãn pane>)` trước khi giao, `done` khi đã merge + kiểm; `## Features`, `## Batches` mỗi lần chuyển batch; `step:`, `task:`, `updated:` mỗi lần chuyển; `next:` bắt đầu bằng `herdr: ` để resume nạp lại skill này + `<TEAM>/board.md`; `## Evidence` thêm `herdr models: …`, kết quả kiểm diff, lệnh + exit code; quyết định thay user → `Ruling:`. Trước Gate 1 chưa có ledger → chỉ `board.md` |
@@ -70,7 +70,7 @@ MAX_PLAN_ROUNDS     : 2        # số vòng sửa plan của worker trước khi
 AGENT_TIMEOUT_MS    : 1200000  # 20 phút; quá hạn mà worker chưa báo → bạn chủ động kiểm
 ```
 
-Provider theo vai, thứ tự fallback, account, model theo tier: `<ROOT>/.howl/herdr.yaml` ([providers.md](references/providers.md) mục 1). Không ghi cứng tên model: `auto` luôn lấy bản mới nhất theo số version. Lệnh lint / typecheck / build / test / coverage: `.howl/config.yaml` `commands:` hoặc phát hiện từ repo; môi trường test: `.howl/config.yaml` `envs.test`; không đoán.
+Thứ tự provider (agy > codex > claude, chung cho mọi vai), account, model theo tier: `<ROOT>/.howl/herdr.yaml` ([providers.md](references/providers.md) mục 1). Không ghi cứng tên model: `auto` luôn lấy bản mới nhất theo số version. Lệnh lint / typecheck / build / test / coverage: `.howl/config.yaml` `commands:` hoặc phát hiện từ repo; môi trường test: `.howl/config.yaml` `envs.test`; không đoán.
 
 ## 5. Pane
 
@@ -83,13 +83,13 @@ Mỗi instance vai = một pane, worker đọc `<TEAM>/worker.md` + brief:
 | `tester-k` | `easy` | `<ROOT>/.howl` (blackbox, không đọc source) |
 | `devops` | `medium` | pipe / deploy: `<ROOT>/.howl/.wt/<slug>-devops`, `feat/<slug>-devops`, `--add-dir <ROOT>/.howl`; bước 6: `<ROOT>` |
 
-Provider của pane = `roles.<vai>` trong `.howl/herdr.yaml`; tier → model theo `models.<provider>`; account và fallback theo [providers.md](references/providers.md) mục 3.
+Provider, account và model của pane: luật chọn ở [providers.md](references/providers.md) mục 3, đọc `.howl/herdr.yaml` — provider đầu tiên trong `fallback` còn quota (agy > codex > claude), tier → model theo `models.<provider>`. Kiểm quota bằng `hag quota` / `hcx quota` / `hcc quota` trước mỗi lần mở pane.
 
 Skill: mỗi provider tự nạp skill howls-team (global hoặc project) và skill dự án `-x-` ([providers.md](references/providers.md) mục 4). Pane thấy skill của mọi vai: brief ghi đúng tên skill của vai, `worker.md` cấm dùng skill vai khác.
 
 Cross review = một pane `dev-k` khác người code chạy `dev-review`.
 
-- **Nhãn**: `<role> - <provider> <model> - <account>` (vd `dev-1 - agy gemini-3.5-pro - acc2`); pane gốc `pm - <provider> <model> - <account>`. Cờ khởi động theo provider: [providers.md](references/providers.md) mục 2.
+- **Nhãn**: `<role> - <provider> <model> - <account>` (vd `dev-1 - agy gemini-3.8-flash-high - backup1`); pane gốc `pm - <provider> <model> - <account>`. Cờ khởi động theo provider: [providers.md](references/providers.md) mục 2.
 - **Tier** (cột `Tier` của task plan; cửa (c) bạn tự xếp): `hard` = xuyên module, data model, public API, bảo mật, concurrency, thuật toán không có khuôn mẫu trong repo; `medium` = logic mới trong một module hoặc có khuôn mẫu sẵn; `easy` = sửa nhỏ, cơ học.
 - **Vòng đời**: mở khi bước cần (0.4) → giao brief → `DONE` đã kiểm (diff / merge / output) → pane ở lại `idle` → việc sau của cùng vai, cùng cwd (task kế cùng model, fix batch của task nó code, retest, report) giao cho chính pane đó: không cold start, worker còn ngữ cảnh. Brief vẫn tự đủ (agent có thể đã chết). Mở pane mới chỉ khi: pane cùng vai đều bận, cần model / provider khác (tier khác, cross review ≠ người code, leo tier, fallback provider), hoặc agent chết. Đóng (herdr-ops.md mục 6) khi vai hết việc trong run: `ba` sau Gate 1, `dev-k` / `tester-k` / `devops` cuối run (hoặc khi task plan còn lại không có việc cho model của pane). Worktree `<ROOT>/.howl/.wt/<slug>-dev-k` gắn với pane `dev-k`; brief sau vẫn có bước "Chuẩn bị: `git merge feat/<slug>`".
 - **Quy tắc vàng**: mỗi worktree chỉ MỘT agent ghi tại một thời điểm; task cùng wave không sửa chung file; một batch fix chỉ một dev ghi tại một thời điểm. Task độc lập cùng wave → song song tới `MAX_PARALLEL_DEVS`; module tách biệt → mỗi module một `tester-k`, tới `MAX_PARALLEL_TESTERS`.
@@ -109,7 +109,7 @@ Cross review = một pane `dev-k` khác người code chạy `dev-review`.
 ## 7. Phase 0 — Khởi tạo (lần đầu một bước cần pane)
 
 ### 0.1 Kiểm tra
-- `HERDR_ENV` phải bằng `1`; có đủ `jq`, `git`, `herdr`. Mỗi provider trong `.howl/herdr.yaml` (`roles` + `fallback`) cần CLI của nó (`agy` / `codex` / `claude`) và tool account (`hag` / `hcx` / `hcc`); provider thiếu CLI → bỏ khỏi fallback, ghi `## Decisions`; vai trỏ tới provider thiếu → hỏi user.
+- `HERDR_ENV` phải bằng `1`; có đủ `jq`, `git`, `herdr`. Mỗi provider trong `.howl/herdr.yaml` (`fallback`) cần CLI của nó (`agy` / `codex` / `claude`) và tool account (`hag` / `hcx` / `hcc`); provider thiếu CLI → bỏ khỏi fallback, ghi `## Decisions`; không còn provider nào → hỏi user.
 - `git status --short` không có gì ngoài `.howl/`; có → hỏi user (commit hay stash).
 - `<TEAM>/board.md` đã có → hỏi user: tiếp tục (đọc board + `team.env` + ledger, đối chiếu bảng Panes với `herdr agent list`, làm tiếp từ `next:`, bỏ 0.2–0.3) hay đổi slug. Nhánh `feat/<slug>*` hoặc thư mục `.howl/.wt/<slug>-*` đã có → dừng, hỏi user, không tự xoá.
 
@@ -127,7 +127,7 @@ mkdir -p "$(dirname "$EXCLUDE")"
 grep -qxF '.howl/herdr/' "$EXCLUDE" 2>/dev/null || echo '.howl/herdr/' >> "$EXCLUDE"
 grep -qxF '.howl/.wt/' "$EXCLUDE" 2>/dev/null || echo '.howl/.wt/' >> "$EXCLUDE"
 
-# Provider theo vai: chưa có .howl/herdr.yaml → mặc định (providers.md mục 1)
+# Cấu hình provider: chưa có .howl/herdr.yaml → mặc định (providers.md mục 1)
 [ -f "$CFG" ] || { awk '/^```yaml$/{f=1;next} /^```$/{if(f)exit} f' "$SKILL_DIR/references/providers.md" > "$CFG"; echo "đã tạo $CFG (mặc định)"; }
 cat "$CFG"
 
@@ -135,7 +135,7 @@ cat "$CFG"
 if command -v agy >/dev/null; then
   MODELS=$(command agy models 2>/dev/null | awk '{print $1}')
   newest() { echo "$MODELS" | grep -E "^gemini-[0-9][0-9.]*-$1(-high)?\$" | sort -V | tail -1 || true; }
-  echo "agy auto: flash=$(newest flash) pro=$(newest pro) opus=$(echo "$MODELS" | grep -i opus | sort -V | tail -1 || true)"
+  echo "agy auto: flash=$(newest flash) opus=$(echo "$MODELS" | grep -i opus | sort -V | tail -1 || true) sonnet=$(echo "$MODELS" | grep -i sonnet | sort -V | tail -1 || true)"
 fi
 for t in agy:hag codex:hcx claude:hcc; do
   command -v "${t%%:*}" >/dev/null && command -v "${t##*:}" >/dev/null && echo "provider ${t%%:*}: có" || echo "provider ${t%%:*}: thiếu CLI/tool account"

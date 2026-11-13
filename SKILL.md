@@ -1,12 +1,14 @@
 ---
 name: pm-herdr
-description: 'Vai PM, kênh thực thi bằng pane Herdr cho pm-orchestrate — vai và workflow lấy từ pm-orchestrate (`## Roles`, `flow.md`); PM mở pane khi một bước cần vai (`ba`, `dev-k`, `tester-k`, `devops`), giao brief, duyệt plan worker, chờ theo sự kiện không polling, giữ pane ấm để tái dùng cho việc sau của cùng vai, đóng khi vai hết việc trong run; nhãn pane `<role> - <provider> <model> - <account>`. Pane gốc và worker chạy claude, codex hoặc agy; mọi vai dùng chung thứ tự provider agy > codex > claude trong `.howl/herdr.yaml` (chỉ đổi provider khi mọi account của provider hiện tại hết quota), skill howls-team (cài bằng `npx skills`, global hoặc project) và skill dự án do pm-evolve sinh được mọi provider tự nạp. Gọi thẳng dev ("dev làm X") → tuỳ chọn mời tester song song (test case từ SRS khi dev code, blackbox sau khi dev xong). Worker chạy bypass quyền, model theo tier (agy: dễ / vừa dùng Gemini, plan task khó và vai BA dùng opus / sonnet rồi code bằng Gemini); hết quota xoay account (hag, hcx, hcc), hết mọi account thì đổi provider theo thứ tự agy > codex > claude. Kích hoạt khi nói "làm PM", "điều phối team", "chạy team herdr", "herder pm", "pm-herdr", "howls-herdr", "howls-herder", "giao cho team làm tính năng X", "gọi thẳng dev", "dev làm X", "giao dev". Yêu cầu HERDR_ENV=1 và skill herdr. Commands: none (invoke by name). Not for: SRS / design (ba-srs, ba-design), code (dev-implement), test (tester-run), deploy (devops-deploy), việc một agent làm được (pm-orchestrate).'
+description: '[DEPRECATED — dùng pm-orca] Vai PM, kênh thực thi bằng pane Herdr cho pm-orchestrate — vai và workflow lấy từ pm-orchestrate (`## Roles`, `flow.md`); PM mở pane khi một bước cần vai (`ba`, `dev-k`, `tester-k`, `devops`), giao brief, duyệt plan worker, chờ theo sự kiện không polling, giữ pane ấm để tái dùng cho cùng vai, đóng khi vai hết việc; nhãn pane `<role> - <provider> <model> - <account>`. Pane gốc và worker chạy claude, codex hoặc agy; thứ tự provider agy > codex > claude trong `.howl/herdr.yaml` (chỉ đổi provider khi mọi account hết quota). Gọi thẳng dev → tuỳ chọn mời tester song song. Worker chạy bypass quyền, model theo tier; hết quota xoay account (hag, hcx, hcc). Kích hoạt khi nói "chạy team herdr", "herder pm", "pm-herdr", "howls-herdr", "howls-herder". Yêu cầu HERDR_ENV=1 và skill herdr. Commands: none (invoke by name). Not for: SRS / design (ba-srs, ba-design), code (dev-implement), test (tester-run), deploy (devops-deploy), việc một agent làm được (pm-orchestrate).'
 argument-hint: <mô tả tính năng cần làm>
 metadata:
-  version: "15.1.1"
+  version: "15.2.0"
 ---
 
 # pm-herdr
+
+> Deprecated: giữ lại cho các run đang chạy; run mới dùng `pm-orca`.
 
 Override dự án: có `.claude/skills/pm-herdr-x-*/SKILL.md` trong dự án thì đọc trước; luật trong đó thắng file này.
 
@@ -145,7 +147,7 @@ for t in agy:hag codex:hcx claude:hcc; do
 done
 
 # Skill core mỗi provider tự nạp được (global + project; providers.md mục 4). skills.tsv = tên → SKILL.md dự phòng cho dòng file: của brief
-CORE="ba-srs ba-design dev-codemap dev-implement dev-bugfix dev-review dev-docs tester-testcase tester-run tester-evidence tester-report devops-pipeline devops-deploy devops-release devops-monitor"
+CORE="ba-srs ba-design ba-ui dev-codemap dev-implement dev-bugfix dev-review dev-docs tester-testcase tester-run tester-evidence tester-report devops-pipeline devops-deploy devops-release devops-monitor"
 AGY_G=$(jq -r '.entries[]?.path' "$HOME/.gemini/config/skills.json" 2>/dev/null | sed "s|^~|$HOME|" || true)
 PJ="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/installed_plugins.json"
 CLAUDE_P=$( [ -f "$PJ" ] && jq -r '.plugins|to_entries[]|select(.key|test("^howls-"))|.value[0].installPath+"/skills"' "$PJ" || true)
@@ -183,7 +185,7 @@ SH
 )"
 ```
 
-Khối dừng giữa chừng hoặc worker.md còn `{{` → dừng, báo user kèm output. Không chạy lại cả khối khi branch đã tạo. Provider của một vai thiếu skill core → báo user lệnh `npx skills add https://scm.howlpendragon.io.vn/howls-skills/<repo>.git -a <claude-code|codex|antigravity-cli> -y` (agy global: thêm `~/.gemini/config/skills.json`, providers.md mục 4); trong lúc chờ vẫn giữ provider theo `fallback` (thiếu skill KHÔNG phải lý do đổi provider, chỉ hết quota mới đổi), brief của vai đó dùng dòng `file:` từ `skills.tsv`. Skill không có ở provider nào → brief ghi dòng `Dự phòng` theo mục Fallback của pm-orchestrate; ghi danh sách vào `## Decisions`.
+Khối dừng giữa chừng hoặc worker.md còn `{{` → dừng, báo user kèm output. Không chạy lại cả khối khi branch đã tạo. Provider của một vai thiếu skill core → báo user lệnh `npx skills add https://github.com/howls-skills/<repo>.git -a <claude-code|codex|antigravity-cli> -y` (agy global: thêm `~/.gemini/config/skills.json`, providers.md mục 4); trong lúc chờ vẫn giữ provider theo `fallback` (thiếu skill KHÔNG phải lý do đổi provider, chỉ hết quota mới đổi), brief của vai đó dùng dòng `file:` từ `skills.tsv`. Skill không có ở provider nào → brief ghi dòng `Dự phòng` theo mục Fallback của pm-orchestrate; ghi danh sách vào `## Decisions`.
 
 ### 0.3 Viết `<TEAM>/config.md` và `<TEAM>/board.md` ([templates.md](references/templates.md) mục 2–3). Có ledger → `## Evidence` thêm `herdr providers: <vai> <provider> <model> · …`, `next: herdr: …`. Báo user một dòng: đã khởi tạo, provider + model theo vai, provider thiếu skill core (kèm lệnh `npx skills add … -a <agent>`).
 

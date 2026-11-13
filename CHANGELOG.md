@@ -2,6 +2,22 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [15.2.0] - 2026-11-13
+
+### Added
+
+- `README.md` và `SKILL.md`: banner ngừng dùng (deprecated), chỉ giữ cho run đang chạy; run mới dùng `pm-orca` (howls-orca).
+
+### Changed
+
+- Link cài đặt và link repo trỏ về GitHub (`github.com/howls-skills`, nguồn chuẩn); scm là bản dự phòng.
+- `description` bắt đầu bằng `[DEPRECATED — dùng pm-orca]`; bỏ các câu kích hoạt chung ("làm PM", "điều phối team", "giao cho team làm tính năng X", "gọi thẳng dev", "dev làm X", "giao dev") vì thuộc về pm-orca, chỉ giữ câu kích hoạt riêng của Herdr.
+
+### Fixed
+
+- Phase 0: danh sách `CORE` thêm `ba-ui` (trước đó thiếu nên không kiểm skill này).
+- `references/templates.md`: nhãn pane là `<role> - <provider> <model> - <account>`, khớp với SKILL.md.
+
 ## [15.1.1] - 2026-11-12
 
 ### Fixed

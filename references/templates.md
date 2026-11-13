@@ -85,4 +85,4 @@ Status: TODO → PLANNING → PLAN_APPROVED → IN_PROGRESS → DONE → MERGED 
 ## Decisions (câu trả lời của user, đổi account, kết quả spike)
 ```
 
-Nhãn pane: `<role> - <model> - <account>`. Trạng thái pane: open | closed. Tác vụ nền = ID brief + bước (plan | làm | wait); trạng thái running | returned | timeout.
+Nhãn pane: `<role> - <provider> <model> - <account>`. Trạng thái pane: open | closed. Tác vụ nền = ID brief + bước (plan | làm | wait); trạng thái running | returned | timeout.

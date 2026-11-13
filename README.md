@@ -1,3 +1,5 @@
+> **DEPRECATED:** `howls-herdr` đã ngừng phát triển tính năng, chỉ giữ lại cho các run đang chạy và sửa lỗi. Run mới dùng `howls-orca` (skill `pm-orca`).
+
 # howls-herdr
 
 Plugin chứa skill **`pm-herdr`** — vai PM của bộ **howls-team**, kênh thực thi bằng pane **Herdr** (terminal multiplexer cho coding agent) cho `pm-orchestrate` (howls-pm). Vai lấy từ bảng `## Roles` của `pm-orchestrate` (PM / BA / Dev / Tester / DevOps), workflow lấy từ `flow.md` của nó; pm-herdr chỉ mở pane khi một bước cần vai, giao brief, duyệt plan worker, kiểm diff, merge; pane được giữ ấm và tái dùng cho việc sau của cùng vai, đóng khi vai hết việc trong run.
@@ -45,13 +47,13 @@ Quy tắc vàng: mỗi worktree chỉ một agent ghi tại một thời điểm
 ```bash
 # npx skills — cả bộ howls-team cho claude, codex, agy (bỏ -g để cài vào project)
 for r in howls-pm howls-ba howls-dev howls-tester howls-devops howls-herdr; do
-  npx skills add "https://scm.howlpendragon.io.vn/howls-skills/$r.git" -g -a claude-code -a codex -a antigravity-cli -y
+  npx skills add "https://github.com/howls-skills/$r.git" -g -a claude-code -a codex -a antigravity-cli -y
 done
 # agy không đọc ~/.gemini/antigravity-cli/skills: trỏ agy vào ~/.agents/skills một lần (dùng chung mọi account hag)
 printf '{"entries":[{"path":"%s/.agents/skills"}]}\n' "$HOME" > ~/.gemini/config/skills.json
 
 # hoặc Claude Code plugin (chỉ claude)
-claude plugin marketplace add https://scm.howlpendragon.io.vn/howls-skills/howls-skills.git
+claude plugin marketplace add https://github.com/howls-skills/howls-skills-marketplace.git
 for p in howls-herdr howls-pm howls-ba howls-dev howls-tester howls-devops; do claude plugin install "$p@howls-skills"; done
 ```
 

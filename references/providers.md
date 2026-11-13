@@ -57,9 +57,9 @@ Cài bộ howls-team bằng `npx skills` cho cả ba provider:
 
 ```bash
 # global (bản gốc ~/.agents/skills, agy + codex đọc ở đây; claude dùng plugin hoặc symlink ~/.claude/skills)
-npx skills add https://scm.howlpendragon.io.vn/howls-skills/<repo>.git -g -a claude-code -a codex -a antigravity-cli -y
+npx skills add https://github.com/howls-skills/<repo>.git -g -a claude-code -a codex -a antigravity-cli -y
 # hoặc project (bản gốc <repo>/.agents/skills; symlink <repo>/.claude/skills)
-npx skills add https://scm.howlpendragon.io.vn/howls-skills/<repo>.git -a claude-code -a codex -a antigravity-cli -y
+npx skills add https://github.com/howls-skills/<repo>.git -a claude-code -a codex -a antigravity-cli -y
 ```
 
 agy không đọc `~/.gemini/antigravity-cli/skills` (thư mục `npx skills -g` ghi cho agy). Skill global cho agy: tạo một lần
